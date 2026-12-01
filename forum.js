@@ -215,6 +215,12 @@
 
   /* -------------------------------- boot -------------------------------- */
   if (!window.EcotekkAuth) { view.replaceChildren(el('p', 'forum-msg', 'Sign-in is not available on this page.')); return; }
+  setTimeout(function () {
+    if (view.textContent.indexOf('Loading the community') === -1) return;
+    var box = el('div', 'forum-msg'); box.append(el('p', '', 'The community is taking longer than expected to load.'));
+    var b = el('button', 'et-btn', 'Try again'); b.type = 'button'; b.onclick = function () { location.reload(); }; box.append(b);
+    view.replaceChildren(box);
+  }, 12000);
   EcotekkAuth.ready.then(function () {
     if (!db) { try { if (window.firebase && firebase.apps && firebase.apps.length) db = firebase.firestore(); } catch (e) { db = null; } }
     me = EcotekkAuth.currentUser();

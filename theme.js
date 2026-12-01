@@ -35,4 +35,9 @@
             syncButton(btn);
         });
     });
+
+    // Keep every visit fresh (see sw.js). Needs https or localhost; silently skipped elsewhere.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* optional */ }); });
+    }
 })();

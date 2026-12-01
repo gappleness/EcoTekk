@@ -217,6 +217,11 @@
 
   if (!db) { try { if (window.firebase && firebase.apps && firebase.apps.length) db = firebase.firestore(); } catch (e) { db = null; } }
   if (!window.EcotekkAuth || !db) { lead.textContent = 'Firebase is not connected on this page.'; return; }
+  setTimeout(function () {
+    if (lead.textContent !== 'Checking your access…') return;
+    lead.textContent = 'This is taking longer than expected.';
+    var b = el('button', 'et-btn', 'Try again'); b.type = 'button'; b.onclick = function () { location.reload(); }; root.append(b);
+  }, 12000);
   EcotekkAuth.ready.then(function () {
     me = EcotekkAuth.currentUser();
     if (!me || me.isGuest) { lead.textContent = 'Sign in with an admin account to see this page.'; var a = el('a', 'et-btn', 'Log in'); a.href = 'login.html?next=admin.html'; root.append(a); return; }

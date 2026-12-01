@@ -18,7 +18,18 @@
     auth = firebase.auth(); db = firebase.firestore();
     // Keep the account signed in across reloads and browser restarts.
     persistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    auth.onAuthStateChanged(u => {user=u; readyResolve(u);}, e=>{console.error(e);readyResolve(null);});
+    // Long-polling auto-detect avoids Firestore requests that silently hang behind some networks/extensions.
+    try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) { /* settings already applied */ }
+    // Safety net: Firebase Auth can occasionally never report its first state (blocked/slow IndexedDB, stale tabs),
+    // which left pages stuck on "Loading…" until a hard refresh. If it is silent for 4 s, carry on as signed-out,
+    // and reload once if a signed-in user does turn up afterwards.
+    let settled = false, late = false;
+    auth.onAuthStateChanged(u => {
+      user = u;
+      if (!settled) { settled = true; readyResolve(u); }
+      else if (late && u) { try { if (!sessionStorage.getItem('ecotekk-auth-late')) { sessionStorage.setItem('ecotekk-auth-late', '1'); location.reload(); } } catch (e) { /* storage blocked */ } }
+    }, e => { console.error(e); if (!settled) { settled = true; readyResolve(null); } });
+    setTimeout(() => { if (!settled) { settled = true; late = true; console.warn('EcoTekk: Firebase Auth was slow to respond; continuing signed-out.'); readyResolve(null); } }, 4000);
   } else {readyResolve(null);}
   async function ensurePersistence(){requireConfig(); await persistenceReady;}
   function requireConfig(){if(!configured)throw new Error('Configure firebase-config.js first.');}
