@@ -323,3 +323,39 @@
 [data-theme="dark"] .et-resolve-ask { color: #7be59a; }
 @media (prefers-reduced-motion: reduce) { .et-resolve-btn { transition: none !important; } }
 .et-resolve[hidden] { display: none; }
+
+
+/* ================= Redesign layer: "repair bench" ================= */
+body::before { display: none; }
+h1, h2, h3, h4 { letter-spacing: -.03em; }
+h1 { font-weight: 800; }
+.et-nav { box-shadow: 0 1px 0 rgba(226,177,60,.55); }
+.et-nav::after { display: none; }
+.logo { letter-spacing: -.04em; }
+.logo-symbol { border-radius: 8px; border-color: var(--gold); background: transparent; box-shadow: none; }
+.logo-symbol svg { stroke: var(--gold); }
+.logo-word small { font: 500 11px/1 var(--font-body); letter-spacing: .02em; text-transform: none; }
+.theme-toggle, .nav-menu-toggle { border-radius: 8px; border-color: rgba(255,255,255,.3); background: transparent; }
+.et-eyebrow, .eyebrow, .p-eyebrow { font: 600 14px/1.4 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--brand-ink); }
+.et-eyebrow::before, .p-eyebrow::before { width: 8px; height: 8px; border-radius: 1px; background: var(--gold); opacity: 1; }
+.et-btn, .getStarted, .p-action { border-radius: 8px; box-shadow: 0 3px 0 var(--brand-deep); font-family: var(--font-body); font-weight: 700; font-size: 14px; }
+.et-btn::after, .getStarted::after, .p-action::after { display: none; }
+.et-btn:hover, .getStarted:hover, .p-action:hover { transform: translateY(1px); background: var(--brand-deep); box-shadow: 0 2px 0 var(--board); }
+.et-btn.ghost, .p-action.secondary { background: transparent; box-shadow: none; border: 2px solid var(--ink); color: var(--ink) !important; }
+.et-btn.ghost:hover, .p-action.secondary:hover { background: var(--ink); color: var(--paper) !important; border-color: var(--ink); }
+[data-theme="dark"] .et-btn, [data-theme="dark"] .getStarted, [data-theme="dark"] .p-action { background: var(--gold); border-color: var(--gold); color: #10231a !important; box-shadow: 0 3px 0 #8a6a16; }
+[data-theme="dark"] .et-btn.ghost { background: transparent; border: 2px solid var(--line-strong); color: var(--ink) !important; box-shadow: none; }
+.et-card, .p-panel, .login-box, .reward-card, .et-linkcard, .site-card { border-radius: var(--radius-md); }
+.et-linkcard::before, .et-issue::after, .tracker-hero::after, .tracker-action::before, .p-hero::after, .guest-band::after { display: none; }
+.tracker-action, .auth-visual, .p-hero, .guest-band, .login-box { border-radius: var(--radius-lg); }
+.auth-visual::before { background: linear-gradient(140deg, rgba(11,46,33,.96), rgba(11,46,33,.8)), url("background.webp") center/cover; }
+.et-input, .login-box input { border-radius: 6px; border-width: 2px; }
+.et-input:focus, .login-box input:focus { box-shadow: 0 0 0 3px rgba(226,177,60,.45); border-color: var(--brand); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.et-footer { background: var(--board); color: rgba(255,255,255,.7); border-top: 3px solid var(--gold); }
+.footer-brand { color: #fff; }
+.footer-brand .logo-symbol { background: transparent; border-color: var(--gold); }
+.footer-brand .logo-symbol svg { stroke: var(--gold); }
+.footer-links a, .footer-copy { color: rgba(255,255,255,.72); }
+.footer-links a:hover { color: var(--gold); }
+.footer-copy { border-top-color: rgba(255,255,255,.15); }
