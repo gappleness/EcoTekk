@@ -216,6 +216,7 @@
   /* -------------------------------- boot -------------------------------- */
   if (!window.EcotekkAuth) { view.replaceChildren(el('p', 'forum-msg', 'Sign-in is not available on this page.')); return; }
   EcotekkAuth.ready.then(function () {
+    if (!db) { try { if (window.firebase && firebase.apps && firebase.apps.length) db = firebase.firestore(); } catch (e) { db = null; } }
     me = EcotekkAuth.currentUser();
     return Promise.all([EcotekkAuth.isAdmin(), EcotekkAuth.isRestricted()]);
   }).then(function (r) {

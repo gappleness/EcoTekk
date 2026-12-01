@@ -215,6 +215,7 @@
   var reload = el('button', 'admin-btn', 'Refresh data'); reload.type = 'button'; reload.onclick = function () { refresh(); };
   var bar = el('div', 'admin-bar-row'); bar.append(tabs, reload);
 
+  if (!db) { try { if (window.firebase && firebase.apps && firebase.apps.length) db = firebase.firestore(); } catch (e) { db = null; } }
   if (!window.EcotekkAuth || !db) { lead.textContent = 'Firebase is not connected on this page.'; return; }
   EcotekkAuth.ready.then(function () {
     me = EcotekkAuth.currentUser();
