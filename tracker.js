@@ -317,6 +317,15 @@
       }, { enableHighAccuracy: false, timeout: 30000, maximumAge: 300000 });
     };
 
+    /* ---------- preset filters from the URL (the explorer sends these) ---------- */
+    (function presetFilters() {
+      var p = new URLSearchParams(location.search);
+      selects.forEach(function (s) {
+        var v = p.get(s.getAttribute('data-filter'));
+        if (v && Array.prototype.some.call(s.options, function (o) { return o.value === v; })) s.value = v;
+      });
+    })();
+
     /* ---------- boot ---------- */
     paintLocation();
     rank();

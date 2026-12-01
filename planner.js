@@ -825,7 +825,13 @@
         output.append(block('4 / When to act', [item.when, 'Before visiting a service: confirm current hours, fees, booking requirements and acceptance for your exact device.']));
 
         const actions = el('div', 'et-actions');
-        actions.append(link('Open tech help tracker', 'techhelp.html'), link('Use EcoTekk drop-off finder', 'home.html', true), link('Open preparation checklist', 'checklist.html?case=' + encodeURIComponent(id), true));
+        const dv = String(device || '').toLowerCase();
+        const repairDev = /phone|tablet|watch/.test(dv) ? 'phones' : /laptop|computer/.test(dv) ? 'laptops' : 'electronics';
+        const wasteType = /phone|tablet|watch/.test(dv) ? 'phones' : /laptop|computer/.test(dv) ? 'computers' : /batter/.test(dv) ? 'batteries' : /cable|charger/.test(dv) ? 'cables' : 'small-electronics';
+        const repairUrl = 'techhelp.html?device=' + repairDev, recycleUrl = 'ewaste.html?type=' + wasteType;
+        if (category === 'reuse') actions.append(link('Find a drop-off for this device', recycleUrl), link('Look for repair instead', repairUrl, true));
+        else actions.append(link('Find a repair shop for this device', repairUrl), link('Find a drop-off instead', recycleUrl, true));
+        actions.append(link('Open preparation checklist', 'checklist.html?case=' + encodeURIComponent(id), true));
         output.append(actions);
         output.append(el('p', 'et-note', 'Troubleshooting steps above are generated on EcoTekk for your selected device type, brand and model. They are practical first-aid guidance, not a substitute for professional repair when hardware damage, liquid exposure or battery swelling is present.'));
 

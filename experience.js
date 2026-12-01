@@ -33,7 +33,7 @@
   var currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
   document.querySelectorAll('.et-nav-links a[href]').forEach(function (link) {
     var target = link.getAttribute('href').split('?')[0].toLowerCase();
-    var isActive = target === currentFile || (currentFile === 'ewaste.html' && target === 'home.html');
+    var isActive = target === currentFile || ((currentFile === 'ewaste.html' || currentFile === 'techhelp.html') && target === 'home.html');
     if (isActive) link.setAttribute('aria-current', 'page');
     else if (link.getAttribute('aria-current') === 'page') link.removeAttribute('aria-current');
   });

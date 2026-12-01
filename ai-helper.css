@@ -34,3 +34,12 @@
 @media (prefers-reduced-motion: reduce) { .ai-fab { transition: none; } }
 
 .ai-detail { display: block; margin-top: 6px; color: var(--muted); font-size: 10.5px; line-height: 1.4; word-break: break-word; }
+
+/* Redesign: AI helper in the new palette (readable in both themes) */
+.ai-fab, .ai-head { background: var(--board); color: #fff; }
+.ai-fab { border: 2px solid var(--gold); box-shadow: 0 3px 0 rgba(0,0,0,.35), var(--shadow-md); }
+.ai-fab:hover { background: #0f3f2d; }
+.ai-fab-spark { color: var(--gold); }
+.ai-panel { border-radius: 14px; }
+[data-theme="dark"] .ai-fab { background: var(--gold); color: #10231a; border-color: var(--gold); }
+[data-theme="dark"] .ai-fab-spark { color: #10231a; }

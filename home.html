@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>EcoTekk | Drop-off Finder</title>
-  <meta name="description" content="Use your location to find nearby electronics collection and drop-off options. ">
+  <title>EcoTekk | Repair &amp; recycle</title>
+  <meta name="description" content="Choose whether to repair or recycle a device, then find nearby shops or drop-offs.">
   <meta name="theme-color" content="#0B2E21">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="stylesheet" href="stylesheet.css">
@@ -17,28 +17,49 @@
   <div class="et-nav-inner">
     <a href="index.html" class="logo" aria-label="EcoTekk home"><span class="logo-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5C12 3.7 5.2 5.3 4 11.4c-.7 3.8 2 6.8 5.6 6.4C16 16.8 19.1 10.7 20.5 3.5Z"/><path d="M3.5 21c3.2-5.8 7.2-9.2 12.1-12"/><path d="M8.2 17.5c-2.2.1-4.4-.5-5.7-2"/></svg></span><span class="logo-word">EcoTekk<small>technology, responsibly</small></span></a>
     <button class="nav-menu-toggle" id="nav-menu-toggle" type="button" aria-controls="et-nav-links" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
-    <ul class="et-nav-links" id="et-nav-links"><li><a href="explore.html">Device explorer</a></li><li><a href="techhelp.html">Tech help</a></li><li><a href="home.html" aria-current="page">Drop-off finder</a></li><li><a href="forum.html">Community</a></li><li id="nav-auth"><a href="login.html">Sign in</a></li><li><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button></li></ul>
+    <ul class="et-nav-links" id="et-nav-links"><li><a href="explore.html">Device explorer</a></li><li><a href="home.html" aria-current="page">Repair &amp; recycle</a></li><li><a href="forum.html">Community</a></li><li id="nav-auth"><a href="login.html">Sign in</a></li><li><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button></li></ul>
   </div>
 </nav>
 <main>
-  <section class="tracker-action" data-reveal>
-    <div class="locator-copy">
-      <span class="et-eyebrow">Drop-off finder / Start here</span>
-      <h1>Give old tech a better next destination.</h1>
-      <p class="slogan">Use your current location to discover nearby e-waste drop-off options. You stay in control: location is requested only when you tap the button.</p>
-      <button type="button" id="locateBtn" class="getStarted big-locate">Locate nearest drop-off <span aria-hidden="true">↗</span></button>
-      <p id="geoError" class="empty-note" role="alert" style="margin-top:16px;display:none;"></p>
-      <p><a href="ewaste.html?fallback=1">Browse demonstration drop-offs without sharing location →</a></p>
+  <section class="hub" aria-labelledby="hub-title">
+    <div class="et-container">
+      <div class="hub-head" data-reveal>
+        <span class="et-eyebrow">Repair &amp; recycle</span>
+        <h1 id="hub-title">What do you want to do with it?</h1>
+        <p class="et-lead">Pick one. We’ll take you to the right list, near Calamba or near you.</p>
+      </div>
+      <div class="hub-choices" role="radiogroup" aria-label="What do you want to do?" data-reveal>
+        <button type="button" class="hub-card" role="radio" aria-checked="false" data-choice="repair">
+          <strong>Get it repaired</strong>
+          <span>Repair shops and brand service centers, filtered by device and brand.</span>
+        </button>
+        <button type="button" class="hub-card" role="radio" aria-checked="false" data-choice="recycle">
+          <strong>Drop it off for recycling</strong>
+          <span>E-waste drop-offs filtered by what they accept and how much you’re bringing.</span>
+        </button>
+        <a class="hub-card hub-ai" href="explore.html" id="hubAI">
+          <strong>I’m not sure</strong>
+          <span>Tell the Device explorer what’s wrong. It gives safe first checks and sends you to the right list.</span>
+        </a>
+      </div>
+      <div class="hub-where" id="hubWhere" hidden>
+        <h2 id="hubWhereTitle">Where should we look?</h2>
+        <div class="et-actions">
+          <button type="button" id="locateBtn" class="et-btn">Use my location</button>
+          <a id="browseLink" class="et-btn ghost" href="techhelp.html?fallback=1">Browse near Calamba instead</a>
+        </div>
+        <p class="et-note">Location is requested only when you tap “Use my location”.</p>
+        <p id="geoError" class="empty-note" role="alert" style="margin-top:12px;display:none;"></p>
+      </div>
     </div>
-    <div class="locator-visual" aria-hidden="true"><div class="locator-ring"></div><div class="locator-pin"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.3-8 11-8 11S4 15.3 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/><path d="M12 2v1"/></svg></div><div class="locator-tag a"><i></i>Find collection nearby</div><div class="locator-tag b"><i></i>Check accepted items</div></div>
   </section>
 </main>
-<div class="loading-screen" id="loadingScreen" aria-live="polite"><div class="spinner" role="status"></div><h2>Finding nearby options…</h2><p>Checking your location and preparing the map.</p></div>
+<div class="loading-screen" id="loadingScreen" aria-live="polite"><div class="spinner" role="status"></div><h2>Finding nearby options…</h2><p>Checking your location and preparing the list.</p></div>
 <footer class="et-footer">
   <div class="et-container">
     <div class="footer-inner">
       <a href="index.html" class="footer-brand"><span class="logo-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5C12 3.7 5.2 5.3 4 11.4c-.7 3.8 2 6.8 5.6 6.4C16 16.8 19.1 10.7 20.5 3.5Z"/><path d="M3.5 21c3.2-5.8 7.2-9.2 12.1-12"/><path d="M8.2 17.5c-2.2.1-4.4-.5-5.7-2"/></svg></span>EcoTekk</a>
-      <nav class="footer-links" aria-label="Footer navigation"><a href="explore.html">Device explorer</a><a href="techhelp.html">Tech help</a><a href="home.html">Drop-off finder</a><a href="forum.html">Community</a><a href="profile.html">My space</a></nav>
+      <nav class="footer-links" aria-label="Footer navigation"><a href="explore.html">Device explorer</a><a href="home.html">Repair &amp; recycle</a><a href="forum.html">Community</a><a href="profile.html">My space</a></nav>
     </div>
     <p class="footer-copy">Understand it. Fix it. Reuse it. Recycle it. · EcoTekk is an educational prototype. Confirm provider details, operating hours and acceptance directly before visiting.</p>
   </div>
@@ -49,59 +70,43 @@
 <script src="firebase-config.js"></script>
 <script src="auth.js"></script>
 <script>
-
-        (function () {
-            var btn = document.getElementById('locateBtn');
-            var loading = document.getElementById('loadingScreen');
-            var errEl = document.getElementById('geoError');
-
-            function showError(msg) {
-                loading.classList.remove('active');
-                btn.disabled = false;
-                errEl.style.display = 'block';
-                errEl.textContent = msg;
-            }
-
-            btn.addEventListener('click', function () {
-                errEl.style.display = 'none';
-                if (!navigator.geolocation) {
-                    showError('Geolocation is not supported by your browser. You can still browse sites near Calamba, Laguna.');
-                    return;
-                }
-
-                btn.disabled = true;
-                loading.classList.add('active');
-
-                var minShow = 1200; // slight loading screen so it feels intentional
-                var started = Date.now();
-
-                navigator.geolocation.getCurrentPosition(
-                    function (pos) {
-                        var lat = pos.coords.latitude;
-                        var lng = pos.coords.longitude;
-                        var wait = Math.max(0, minShow - (Date.now() - started));
-                        setTimeout(function () {
-                            window.location.href =
-                                'ewaste.html?lat=' + encodeURIComponent(lat) +
-                                '&lng=' + encodeURIComponent(lng);
-                        }, wait);
-                    },
-                    function (err) {
-                        var wait = Math.max(0, minShow - (Date.now() - started));
-                        setTimeout(function () {
-                            var msg = 'Could not get your location. ';
-                            if (err.code === 1) msg += 'Permission denied. Check Chrome site settings and Windows Location settings.';
-                            else if (err.code === 2) msg += 'Position unavailable. Check Windows Location services, Wi-Fi/network positioning, then retry.';
-                            else if (err.code === 3) msg += 'Request timed out. Try again or browse the demonstration locations below.';
-                            else msg += err.message || 'Unknown geolocation error.';
-                            showError(msg);
-                        }, wait);
-                    },
-                    { enableHighAccuracy: false, timeout: 30000, maximumAge: 300000 }
-                );
-            });
-        })();
-    
+(function () {
+  var cards = document.querySelectorAll('.hub-card[data-choice]'), where = document.getElementById('hubWhere');
+  var btn = document.getElementById('locateBtn'), loading = document.getElementById('loadingScreen'), errEl = document.getElementById('geoError');
+  var browse = document.getElementById('browseLink'), title = document.getElementById('hubWhereTitle');
+  var DEST = { repair: 'techhelp.html', recycle: 'ewaste.html' }, choice = '';
+  function pick(c) {
+    choice = c;
+    cards.forEach(function (x) { var on = x.getAttribute('data-choice') === c; x.setAttribute('aria-checked', String(on)); x.classList.toggle('is-on', on); });
+    browse.href = DEST[c] + '?fallback=1';
+    title.textContent = c === 'repair' ? 'Where should we look for repair shops?' : 'Where should we look for drop-offs?';
+    where.hidden = false; errEl.style.display = 'none';
+    if (where.scrollIntoView) where.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  cards.forEach(function (x) { x.addEventListener('click', function () { pick(x.getAttribute('data-choice')); }); });
+  function showError(msg) { loading.classList.remove('active'); btn.disabled = false; errEl.style.display = 'block'; errEl.textContent = msg; }
+  btn.addEventListener('click', function () {
+    if (!choice) return;
+    errEl.style.display = 'none';
+    if (!navigator.geolocation) { showError('Geolocation is not supported by your browser. You can still browse near Calamba, Laguna.'); return; }
+    btn.disabled = true; loading.classList.add('active');
+    var started = Date.now();
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var wait = Math.max(0, 1200 - (Date.now() - started));
+      setTimeout(function () { location.href = DEST[choice] + '?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude); }, wait);
+    }, function (err) {
+      var wait = Math.max(0, 1200 - (Date.now() - started));
+      setTimeout(function () {
+        var msg = 'Could not get your location. ';
+        if (err.code === 1) msg += 'Permission was denied. Check your browser’s site settings, or browse near Calamba instead.';
+        else if (err.code === 2) msg += 'Position unavailable. Check your device’s location services, or browse near Calamba instead.';
+        else if (err.code === 3) msg += 'The request timed out. Try again, or browse near Calamba instead.';
+        else msg += err.message || 'Unknown error.';
+        showError(msg);
+      }, wait);
+    }, { enableHighAccuracy: false, timeout: 30000, maximumAge: 300000 });
+  });
+})();
 </script>
 <script src="experience.js" defer></script>
 </body></html>

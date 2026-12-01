@@ -359,3 +359,26 @@ h1 { font-weight: 800; }
 .footer-links a, .footer-copy { color: rgba(255,255,255,.72); }
 .footer-links a:hover { color: var(--gold); }
 .footer-copy { border-top-color: rgba(255,255,255,.15); }
+
+/* ---------- Repair & recycle chooser + cross-links ---------- */
+.et-top-button { bottom: 84px; }
+.et-switch { display: inline-block; margin: 14px 14px 0 0; color: var(--brand-ink); font-weight: 700; font-size: 13px; text-underline-offset: 3px; }
+.hub { padding: clamp(48px, 7vw, 96px) 0 clamp(60px, 8vw, 110px); min-height: calc(100vh - var(--nav-height)); }
+.hub-head { max-width: 720px; margin-bottom: 34px; }
+.hub-head h1 { margin: 12px 0 14px; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1; }
+.hub-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.hub-card { display: flex; flex-direction: column; gap: 10px; min-height: 190px; padding: 26px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 4px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.hub-card strong { font: 800 clamp(1.3rem, 2.4vw, 1.75rem)/1.1 var(--font-display); letter-spacing: -.02em; }
+.hub-card span { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.hub-card:hover { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.hub-card.is-on { background: var(--board); border-color: var(--board); box-shadow: 0 4px 0 var(--gold); }
+.hub-card.is-on strong { color: #fff; } .hub-card.is-on span { color: rgba(255,255,255,.8); }
+.hub-card.hub-ai { border-style: dashed; box-shadow: none; background: transparent; }
+.hub-card.hub-ai:hover { background: var(--brand-soft); transform: none; }
+[data-theme="dark"] .hub-card { border-color: var(--line-strong); box-shadow: 0 4px 0 var(--line-strong); }
+[data-theme="dark"] .hub-card.is-on { background: var(--gold); border-color: var(--gold); box-shadow: 0 4px 0 #8a6a16; }
+[data-theme="dark"] .hub-card.is-on strong, [data-theme="dark"] .hub-card.is-on span { color: #10231a; }
+.hub-where { max-width: 640px; margin-top: 34px; padding-top: 26px; border-top: 2px solid var(--ink); }
+.hub-where h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+@media (max-width: 800px) { .hub-choices { grid-template-columns: 1fr; } .hub-card { min-height: 0; } }
+a.hub-card { text-decoration: none; }

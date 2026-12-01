@@ -23,7 +23,7 @@
                     list.replaceChildren();
                     if (!rows.length) {
                         list.append(node('p', 'p-muted', 'Nothing here yet. Tap “I have this issue too” on a topic in the device explorer, or “I went here” on a drop-off or repair shop, and it will show up here.'));
-                        const acts = node('div', 'p-actions'); acts.append(link('Explore a device →', 'explore.html'), link('Find a drop-off', 'home.html', true), link('Tech help', 'techhelp.html', true)); list.append(acts); return;
+                        const acts = node('div', 'p-actions'); acts.append(link('Explore a device →', 'explore.html'), link('Repair or recycle', 'home.html', true)); list.append(acts); return;
                     }
                     rows.forEach(function (r) {
                         const item = node('div', 'p-act'); const left = node('div'); const href = safeHref(r.e.href);
@@ -83,7 +83,7 @@
                     gHero.append(gId, node('span', 'p-pill', 'Guest mode'));
                     const gGrid = node('div', 'p-grid');
                     const gLeft = node('section', 'p-panel'); gLeft.append(node('div', 'p-eyebrow', 'START HERE'), node('h3', '', 'Look around freely.'), node('p', 'p-muted', 'Guests can read the device explorer, the drop-off finder, tech help, ratings and the community forum. A free account lets you count visits, rate places, post in the forum and use the AI helper.'));
-                    const gActions = node('div', 'p-actions'); gActions.append(link('Explore a device →', 'explore.html'), link('Find a drop-off', 'home.html', true), link('Tech help', 'techhelp.html', true)); gLeft.append(gActions);
+                    const gActions = node('div', 'p-actions'); gActions.append(link('Explore a device →', 'explore.html'), link('Repair or recycle', 'home.html', true)); gLeft.append(gActions);
                     const gNote = node('p', 'p-note', 'Guest sessions are tied to this browser. Clearing site data or exiting guest mode ends the session.'); gNote.style.marginTop = '24px'; gLeft.append(gNote);
                     const gRight = node('section', 'p-panel'); gRight.append(node('div', 'p-eyebrow', 'SESSION'), node('h3', '', 'View-only access'));
                     row(gRight, 'Account type', 'Guest (view only)'); row(gRight, 'Saved profile', 'Not available'); row(gRight, 'Rate, post, AI helper', 'Members only');
@@ -106,7 +106,7 @@
                 const badge = node('span', 'p-pill', u.emailVerified ? '✓ Email verified' : 'Email verification pending'); hero.append(identity, badge);
                 const grid = node('div', 'p-grid');
                 const left = node('section', 'p-panel'); left.append(node('div', 'p-eyebrow', 'START HERE'), node('h3', '', 'Find your next step.'), node('p', 'p-muted', 'Find options for a device, get relevant support, or access the existing drop-off finder.'));
-                const actions = node('div', 'p-actions'); actions.append(link('Explore a device →', 'explore.html'), link('Find a drop-off', 'home.html', true), link('Tech help', 'techhelp.html', true)); left.append(actions);
+                const actions = node('div', 'p-actions'); actions.append(link('Explore a device →', 'explore.html'), link('Repair or recycle', 'home.html', true)); left.append(actions);
                 const note = node('p', 'p-note', 'Device recommendations are educational. Confirm availability and acceptance directly with a provider before visiting.'); note.style.marginTop = '24px'; left.append(note);
                 const right = node('section', 'p-panel'); right.append(node('div', 'p-eyebrow', 'ACCOUNT DETAILS'), node('h3', '', 'Your information'));
                 const nameValue = row(right, 'Display name', u.name || '—'); row(right, 'Email', u.email || '—'); row(right, 'Verification', u.emailVerified ? 'Verified' : 'Not verified'); const since = row(right, 'Member since', '—'); const cloud = row(right, 'Cloud profile', 'Loading…');

@@ -1,4 +1,4 @@
-/* EcoTekk AI helper (Gemini through Firebase AI Logic). Loaded on ewaste.html and techhelp.html only.
+/* EcoTekk AI helper (Gemini through Firebase AI Logic). Loaded on every page.
 
    - No API key in this repo. Firebase AI Logic keeps it server-side; App Check (optional but recommended) limits who can call it.
    - Uses the free Gemini Developer API tier, so it stays on the Firebase Spark plan. Models are listed in
@@ -11,16 +11,27 @@
   if (cfg.enabled === false) return;
 
   var SDK = 'https://www.gstatic.com/firebasejs/12.5.0/';
-  var isShop = document.body.classList.contains('page-techhelp');
-  var PAGE = isShop ? 'Tech Help (repair shops and brand service centers)' : 'Drop-off Finder (e-waste collection points)';
-  var CHIPS = isShop
-    ? ['Repair or replace my laptop?', 'What should I ask a repair shop first?', 'How do I back up and wipe my phone before repair?']
-    : ['What can I put in a mall e-waste bin?', 'How do I prepare an old phone for recycling?', 'My battery is swollen. Is it safe to carry?'];
+  var cls = document.body.classList;
+  var PROFILES = {
+    'page-techhelp': { name: 'Tech Help (repair shops and brand service centers)', listing: true, chips: ['Repair or replace my laptop?', 'What should I ask a repair shop first?', 'How do I back up and wipe my phone before repair?'] },
+    'page-ewaste': { name: 'Drop-off Finder (e-waste collection points)', listing: true, chips: ['What can I put in a mall e-waste bin?', 'How do I prepare an old phone for recycling?', 'My battery is swollen. Is it safe to carry?'] },
+    'page-locator': { name: 'Repair & recycle chooser (the page where people decide between repair and recycling)', chips: ['Should I repair or recycle my old phone?', 'How do I know if a device is worth fixing?', 'What can I reuse instead of recycling?'] },
+    'page-explore': { name: 'Device Explorer (step-by-step checks by device and problem)', chips: ['My phone won’t charge. What should I try first?', 'When should I stop and see a professional?', 'Is my device worth repairing?'] },
+    'page-forum': { name: 'Community forum', chips: ['How do I write a good question for the forum?', 'What should I include when asking for repair help?'] },
+    'page-profile': { name: 'My space (profile and activity)', chips: ['What can I do on EcoTekk?', 'How do I find a repair shop or drop-off?'] },
+    'page-checklist': { name: 'Preparation checklist', chips: ['How do I wipe a phone before handing it over?', 'What should I back up first?', 'Do I need to remove the SIM and memory card?'] },
+    'page-auth': { name: 'Sign in page', chips: ['What does a free account let me do?'] }
+  };
+  var PROFILE = null;
+  Object.keys(PROFILES).forEach(function (k) { if (!PROFILE && cls.contains(k)) PROFILE = PROFILES[k]; });
+  PROFILE = PROFILE || { name: 'EcoTekk home page', chips: ['Where do I start with a broken device?', 'Repair or recycle: how do I decide?', 'What can I do with an old phone?'] };
+  var PAGE = PROFILE.name, CHIPS = PROFILE.chips;
 
   var SYSTEM = [
     'You are the EcoTekk helper, a friendly assistant inside the EcoTekk website. EcoTekk helps people in the Philippines (default area: Calamba, Laguna) check, repair, reuse and responsibly recycle electronics.',
     'You are on the ' + PAGE + ' page.',
-    'Only help with: troubleshooting consumer electronics, choosing between repair / reuse / recycling, preparing devices (backup, sign-out, factory reset, removing SIM and memory cards), what kinds of e-waste public drop-offs usually accept, and how to use this page.',
+    'The site has: Device Explorer (checks by device and problem), Repair & recycle (a chooser that leads to Tech Help repair shops or the Drop-off Finder), the Community forum, a preparation checklist and a member profile page. Point people to the right one when it helps.',
+    'Only help with: troubleshooting consumer electronics, choosing between repair / reuse / recycling, preparing devices (backup, sign-out, factory reset, removing SIM and memory cards), what kinds of e-waste public drop-offs usually accept, and how to use this page and the rest of EcoTekk.',
     'If asked about anything else, politely say you can only help with electronics, repair and e-waste.',
     'Be concise: usually under 120 words, plain language, short lists when steps help. No tables. No headings.',
     'NEVER invent addresses, phone numbers, prices, opening hours, or whether a specific place accepts a specific item. The page lists real places: point people to those listings and tell them to call ahead to confirm.',
@@ -105,8 +116,13 @@
     document.querySelectorAll('select[data-filter]').forEach(function (s) {
       if (s.value) { var o = s.options[s.selectedIndex]; bits.push((s.previousElementSibling && s.previousElementSibling.textContent || s.getAttribute('data-filter')) + ': ' + (o ? o.text : s.value)); }
     });
+    ['category', 'device', 'brand', 'model'].forEach(function (id) {
+      var s = document.getElementById(id);
+      if (s && s.tagName === 'SELECT' && s.value) { var o = s.options[s.selectedIndex]; bits.push(id + ': ' + (o ? o.text : s.value)); }
+    });
     var names = []; document.querySelectorAll('.site-card h2').forEach(function (h, i) { if (i < 8) names.push(h.textContent); });
-    return (bits.length ? 'Active filters: ' + bits.join('; ') + '. ' : 'No filters set. ') + (names.length ? 'Nearest listings shown: ' + names.join('; ') + '.' : '');
+    var out = bits.length ? 'Selected: ' + bits.join('; ') + '. ' : (PROFILE.listing ? 'No filters set. ' : '');
+    return out + (names.length ? 'Nearest listings shown: ' + names.join('; ') + '.' : '');
   }
 
   /* ---------------- Gemini via Firebase AI Logic ---------------- */
