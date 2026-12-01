@@ -6,7 +6,7 @@
 .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--mist); }
 .admin-tab { min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); font: 700 13px var(--font-display); cursor: pointer; }
 .admin-tab:hover { background: var(--mist-2); }
-.admin-tab.on { background: var(--brand); color: #073216; }
+.admin-tab.on { background: var(--brand); color: #fff; }
 .admin-tab:focus-visible, .admin-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .admin-body { display: grid; gap: 18px; }
 .admin-body > div { display: grid; gap: 18px; }
