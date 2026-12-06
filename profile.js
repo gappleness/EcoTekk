@@ -185,10 +185,10 @@
     var buttons = {};
     function updatePreview() {
       EcoProfileStyle.apply(preview, draft);
-      previewName.classList.remove('eco-name-effect-none', 'eco-name-effect-reviewer', 'eco-name-effect-tech-guide');
-      previewName.classList.add('eco-name-effect-' + draft.nameEffect);
-      previewName.style.color = draft.nameColor;
+      EcoProfileStyle.applyNameEffect(previewName, draft.nameEffect);
+      EcoProfileStyle.applyNameColor(previewName, draft.nameColor);
       preview.style.setProperty('--eco-accent-color', draft.accentColor);
+      if (typeof syncColorControls === 'function') syncColorControls();
       Object.keys(buttons).forEach(function (key) {
         buttons[key].forEach(function (entry) {
           entry.button.setAttribute('aria-pressed', entry.option.id === draft[key] ? 'true' : 'false');
@@ -203,6 +203,12 @@
         var available = EcoProfileStyle.unlocked(option, stats);
         var b = node('button', 'eco-style-option', ''); b.type = 'button'; b.disabled = !available;
         var title = node('strong', '', option.label), detail = node('small', '', option.detail);
+        if (key === 'banner') {
+          b.classList.add('eco-style-option-banner');
+          var bannerThumb = node('span', 'eco-banner-option-preview eco-banner-option-preview-' + option.id);
+          bannerThumb.setAttribute('aria-hidden', 'true');
+          b.append(bannerThumb);
+        }
         b.append(title, detail);
         if (option.badge) b.append(node('span', 'eco-unlock', (available ? '✓ Unlocked · ' : '🔒 Earn · ') + option.badgeName));
         b.addEventListener('click', function () {
@@ -218,17 +224,121 @@
     panel.append(controls);
 
     var colorGroup = node('section', 'eco-style-group');
-    colorGroup.append(node('h4', '', 'Your colour palette'));
-    var colorRow = node('div', 'eco-color-controls');
-    [['nameColor','Name colour'],['accentColor','Accent / trim colour']].forEach(function (item) {
-      var wrap = node('label', 'eco-color-control'); wrap.append(node('span', '', item[1]));
-      var picker = node('input'); picker.type = 'color'; picker.value = draft[item[0]]; picker.setAttribute('aria-label', item[1]);
-      picker.addEventListener('input', function () { draft[item[0]] = picker.value; updatePreview(); });
-      wrap.append(picker); colorRow.append(wrap);
-      if (!panel._colorPickers) panel._colorPickers = {}; panel._colorPickers[item[0]] = picker;
-    });
-    colorGroup.append(colorRow, node('p', 'p-muted', 'Use the colour wheel to choose any colour. Admin-only luxury themes are marked and require an administrator account.')); panel.append(colorGroup);
+    colorGroup.append(node('h4', '', 'Name colour wheel'));
+    colorGroup.append(node('p', 'p-muted', 'Pick any colour for your name. The selected colour is used by every animation, instead of being replaced by a preset rainbow.'));
+    var wheelLayout = node('div', 'eco-wheel-layout');
+    var wheelColumn = node('div', 'eco-wheel-column');
+    var wheel = node('canvas', 'eco-color-wheel');
+    wheel.width = 220; wheel.height = 220;
+    wheel.setAttribute('role', 'img');
+    wheel.setAttribute('aria-label', 'Interactive name colour wheel. Click or drag to choose a hue and saturation.');
+    wheelColumn.append(wheel);
+    var lightnessLabel = node('label', 'eco-lightness-control');
+    lightnessLabel.append(node('span', '', 'Brightness'));
+    var lightness = node('input'); lightness.type = 'range'; lightness.min = '25'; lightness.max = '75'; lightness.step = '1'; lightness.value = '52';
+    lightness.setAttribute('aria-label', 'Name colour brightness');
+    lightnessLabel.append(lightness); wheelColumn.append(lightnessLabel);
+    var colorDetails = node('div', 'eco-wheel-details');
+    var colorSwatch = node('span', 'eco-color-swatch'); colorSwatch.setAttribute('aria-hidden', 'true');
+    var colorValue = node('strong', 'eco-color-value', draft.nameColor.toUpperCase());
+    colorDetails.append(colorSwatch, colorValue); wheelColumn.append(colorDetails);
+    var nameColorPicker = node('input'); nameColorPicker.type = 'color'; nameColorPicker.value = draft.nameColor; nameColorPicker.setAttribute('aria-label', 'Choose exact name colour');
+    var exactColorLabel = node('label', 'eco-color-control'); exactColorLabel.append(node('span', '', 'Or use the browser colour picker'), nameColorPicker);
+    wheelColumn.append(exactColorLabel);
+    var trimColumn = node('div', 'eco-wheel-trim');
+    trimColumn.append(node('h4', '', 'Banner and border trim'));
+    var accentWrap = node('label', 'eco-color-control'); accentWrap.append(node('span', '', 'Accent / trim colour'));
+    var accentPicker = node('input'); accentPicker.type = 'color'; accentPicker.value = draft.accentColor; accentPicker.setAttribute('aria-label', 'Accent / trim colour');
+    accentWrap.append(accentPicker); trimColumn.append(accentWrap);
+    wheelLayout.append(wheelColumn, trimColumn);
+    colorGroup.append(wheelLayout);
+    panel.append(colorGroup);
 
+    var wheelState = hexToHsl(draft.nameColor);
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+      var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+      var r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+    }
+    function rgbToHex(rgb) { return '#' + rgb.map(function (v) { return v.toString(16).padStart(2, '0'); }).join(''); }
+    function hslToHex(h, s, l) { return rgbToHex(hslToRgb(h, s, l)); }
+    function hexToHsl(hex) {
+      var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+      var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, sat = 0, l = (max + min) / 2, d = max - min;
+      if (d) {
+        sat = d / (1 - Math.abs(2 * l - 1));
+        if (max === r) h = 60 * (((g - b) / d) % 6);
+        else if (max === g) h = 60 * ((b - r) / d + 2);
+        else h = 60 * ((r - g) / d + 4);
+      }
+      return { h: (h + 360) % 360, s: sat * 100, l: l * 100 };
+    }
+    function drawWheel() {
+      var ctx = wheel.getContext('2d');
+      if (!ctx) return;
+      var size = wheel.width, center = size / 2, radius = center - 3;
+      var image = ctx.createImageData(size, size), data = image.data;
+      for (var y = 0; y < size; y++) {
+        for (var x = 0; x < size; x++) {
+          var dx = x - center, dy = y - center, dist = Math.sqrt(dx * dx + dy * dy), index = (y * size + x) * 4;
+          if (dist <= radius) {
+            var hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+            var saturation = Math.min(100, dist / radius * 100);
+            var rgb = hslToRgb(hue, saturation, Number(lightness.value));
+            data[index] = rgb[0]; data[index + 1] = rgb[1]; data[index + 2] = rgb[2]; data[index + 3] = 255;
+          } else { data[index + 3] = 0; }
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+      var markerRadius = Math.min(100, Math.max(0, wheelState.s)) / 100 * radius;
+      var angle = wheelState.h * Math.PI / 180;
+      var mx = center + Math.cos(angle) * markerRadius, my = center + Math.sin(angle) * markerRadius;
+      ctx.beginPath(); ctx.arc(mx, my, 7, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#111827'; ctx.stroke();
+    }
+    function syncColorControls() {
+      nameColorPicker.value = draft.nameColor;
+      accentPicker.value = draft.accentColor;
+      colorValue.textContent = draft.nameColor.toUpperCase();
+      colorSwatch.style.backgroundColor = draft.nameColor;
+      wheelState = hexToHsl(draft.nameColor);
+      lightness.value = String(Math.max(25, Math.min(75, Math.round(wheelState.l))));
+      drawWheel();
+    }
+    function setWheelColor(event) {
+      var rect = wheel.getBoundingClientRect();
+      var scaleX = wheel.width / rect.width, scaleY = wheel.height / rect.height;
+      var x = (event.clientX - rect.left) * scaleX - wheel.width / 2;
+      var y = (event.clientY - rect.top) * scaleY - wheel.height / 2;
+      var radius = wheel.width / 2 - 3, distance = Math.sqrt(x * x + y * y);
+      var clamped = Math.min(distance, radius);
+      wheelState.h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+      wheelState.s = clamped / radius * 100;
+      wheelState.l = Number(lightness.value);
+      draft.nameColor = hslToHex(wheelState.h, wheelState.s, wheelState.l);
+      updatePreview();
+    }
+    wheel.addEventListener('pointerdown', function (event) {
+      if (wheel.setPointerCapture) wheel.setPointerCapture(event.pointerId);
+      setWheelColor(event);
+    });
+    wheel.addEventListener('pointermove', function (event) { if (event.buttons || event.pressure > 0) setWheelColor(event); });
+    lightness.addEventListener('input', function () {
+      wheelState.l = Number(lightness.value);
+      draft.nameColor = hslToHex(wheelState.h, wheelState.s, wheelState.l);
+      updatePreview();
+    });
+    nameColorPicker.addEventListener('input', function () { draft.nameColor = nameColorPicker.value; updatePreview(); });
+    accentPicker.addEventListener('input', function () { draft.accentColor = accentPicker.value; updatePreview(); });
+    panel._colorPickers = { nameColor: nameColorPicker, accentColor: accentPicker };
+    drawWheel();
     var actions = node('div', 'eco-custom-actions');
     var save = node('button', 'p-action', 'Save profile style'); save.type = 'button';
     var reset = node('button', 'p-action secondary', 'Reset preview'); reset.type = 'button';
@@ -240,7 +350,7 @@
       var currentName = nameForStyle && nameForStyle.textContent ? nameForStyle.textContent : user.name;
       EcoProfileStyle.save(user.uid, currentName, draft, stats).then(function () {
         EcoProfileStyle.apply(heroForStyle, draft);
-        EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); nameForStyle.style.color = draft.nameColor;
+        EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); EcoProfileStyle.applyNameColor(nameForStyle, draft.nameColor);
         status.textContent = 'Saved! Your public profile and community name now use this style.';
       }).catch(function (error) {
         status.textContent = error && error.message ? error.message : 'Could not save your profile style. Please try again.';
@@ -265,7 +375,7 @@
       draft = Object.assign({}, profile.settings);
       if (panel._colorPickers) Object.keys(panel._colorPickers).forEach(function(k){ panel._colorPickers[k].value = draft[k]; });
       updatePreview();
-      if (heroForStyle) { EcoProfileStyle.apply(heroForStyle, draft); EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); nameForStyle.style.color = draft.nameColor; }
+      if (heroForStyle) { EcoProfileStyle.apply(heroForStyle, draft); EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); EcoProfileStyle.applyNameColor(nameForStyle, draft.nameColor); }
       status.textContent = 'Pick from the styles you have unlocked, then save your changes.';
     }).catch(function () { status.textContent = 'Could not load saved styles. You can still preview the defaults and try again.'; status.classList.add('is-error'); });
     return panel;

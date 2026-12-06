@@ -29,3 +29,6 @@ EcoTekk Development Team
 
 ## Setup
 See [SETUP.md](SETUP.md) for the Firebase steps (rules, first admin, AI helper).
+
+## Profile cosmetics
+Luxury banner artwork lives in `assets/profile-banners/`. Keep that folder when deploying the project. To change a banner image, replace its `.webp` file with another image using the same filename. Members can set their display-name colour with the interactive colour wheel in **My Space → Profile customization**; the selected colour is also used by their chosen name animation.

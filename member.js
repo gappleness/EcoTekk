@@ -31,7 +31,7 @@
     var rank = EcoBadges.level(EcoBadges.xp(stats));
     copy.append(node('p', 'pf-rank', 'ECOTEKK MEMBER · LEVEL ' + rank.level));
     var name = node('h2', '', profile.name);
-    EcoProfileStyle.applyNameEffect(name, settings.nameEffect); name.style.color = settings.nameColor; name.style.color = settings.nameColor;
+    EcoProfileStyle.applyNameEffect(name, settings.nameEffect); EcoProfileStyle.applyNameColor(name, settings.nameColor);
     copy.append(name, node('p', 'eco-member-meta', rank.title + ' · Public profile'));
     identity.append(avatar, copy);
 

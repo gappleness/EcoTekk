@@ -124,3 +124,120 @@
 
 .eco-name-effect-custom-spectrum { background:linear-gradient(100deg,var(--eco-name-color,#16815e),#55d8c0,#9b83ff,#f3bd62,var(--eco-name-color,#16815e));background-size:280% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:ecotekk-name-shimmer 5s linear infinite; }
 .eco-profile-preview,.eco-member-card { box-shadow:0 0 0 1px color-mix(in srgb,var(--eco-accent-color,#c5a04a) 38%,transparent),0 14px 34px color-mix(in srgb,var(--eco-accent-color,#c5a04a) 16%,transparent); }
+
+/* Real bundled luxury banner artwork (stored locally in assets/profile-banners). */
+.pf-hero.eco-banner-admin-royal,
+.eco-profile-preview.eco-banner-admin-royal,
+.eco-member-card.eco-banner-admin-royal {
+  background-image: linear-gradient(90deg,rgba(5,7,9,.78),rgba(8,7,12,.22) 72%,rgba(5,7,9,.50)),url("assets/profile-banners/royal-gold.webp") !important;
+  background-position:center; background-size:cover; background-repeat:no-repeat; color:#fff5d8 !important;
+}
+.pf-hero.eco-banner-admin-obsidian,
+.eco-profile-preview.eco-banner-admin-obsidian,
+.eco-member-card.eco-banner-admin-obsidian {
+  background-image: linear-gradient(90deg,rgba(4,7,12,.82),rgba(4,7,12,.22) 72%,rgba(4,7,12,.55)),url("assets/profile-banners/obsidian.webp") !important;
+  background-position:center; background-size:cover; background-repeat:no-repeat; color:#f4f7ff !important;
+}
+.pf-hero.eco-banner-admin-celestial,
+.eco-profile-preview.eco-banner-admin-celestial,
+.eco-member-card.eco-banner-admin-celestial {
+  background-image: linear-gradient(90deg,rgba(8,9,28,.76),rgba(8,9,28,.18) 72%,rgba(8,9,28,.48)),url("assets/profile-banners/celestial.webp") !important;
+  background-position:center; background-size:cover; background-repeat:no-repeat; color:#f7f1ff !important;
+}
+.pf-hero.eco-banner-admin-evergreen,
+.eco-profile-preview.eco-banner-admin-evergreen,
+.eco-member-card.eco-banner-admin-evergreen {
+  background-image: linear-gradient(90deg,rgba(5,20,15,.80),rgba(5,20,15,.20) 72%,rgba(5,20,15,.48)),url("assets/profile-banners/evergreen.webp") !important;
+  background-position:center; background-size:cover; background-repeat:no-repeat; color:#f2ffef !important;
+}
+
+/* Full animation-class reset and custom-colour-aware name effects. */
+.eco-name-effect-none {
+  background:none !important; background-image:none !important; color:var(--eco-name-color,#173e2d) !important;
+  -webkit-text-fill-color:currentColor !important; -webkit-background-clip:border-box !important;
+  background-clip:border-box !important; text-shadow:none !important; animation:none !important;
+}
+.eco-name-effect-custom-spectrum {
+  color:var(--eco-name-color,#173e2d) !important;
+  background-image:linear-gradient(105deg,var(--eco-name-color,#173e2d) 0%,#fff 48%,var(--eco-name-color,#173e2d) 75%,var(--eco-name-color,#173e2d) 100%) !important;
+  background-size:260% 100% !important; background-clip:text !important; -webkit-background-clip:text !important;
+  -webkit-text-fill-color:transparent !important; text-shadow:0 0 10px color-mix(in srgb,var(--eco-name-color,#173e2d) 28%,transparent) !important;
+  animation:eco-name-color-pulse 3.8s ease-in-out infinite !important;
+}
+.eco-name-effect-reviewer {
+  color:var(--eco-name-color,#173e2d) !important;
+  background-image:linear-gradient(105deg,var(--eco-name-color,#173e2d) 0%,var(--eco-name-color,#173e2d) 35%,#fff 49%,var(--eco-name-color,#173e2d) 63%,var(--eco-name-color,#173e2d) 100%) !important;
+  background-size:230% 100% !important; background-clip:text !important; -webkit-background-clip:text !important;
+  -webkit-text-fill-color:transparent !important; animation:eco-name-shine 4.4s ease-in-out infinite !important;
+}
+.eco-name-effect-tech-guide {
+  color:var(--eco-name-color,#173e2d) !important; -webkit-text-fill-color:currentColor !important;
+  text-shadow:0 0 6px color-mix(in srgb,var(--eco-name-color,#173e2d) 36%,transparent) !important;
+  animation:eco-name-custom-glow 2.5s ease-in-out infinite !important;
+}
+.eco-name-effect-admin-royal {
+  color:var(--eco-name-color,#173e2d) !important;
+  background-image:linear-gradient(100deg,var(--eco-name-color,#173e2d) 0%,color-mix(in srgb,var(--eco-name-color,#173e2d) 30%,white) 38%,#fff 50%,var(--eco-name-color,#173e2d) 68%,var(--eco-name-color,#173e2d) 100%) !important;
+  background-size:250% 100% !important; background-clip:text !important; -webkit-background-clip:text !important;
+  -webkit-text-fill-color:transparent !important; animation:eco-name-metal-sweep 4.2s linear infinite !important;
+}
+.eco-name-effect-admin-obsidian {
+  color:var(--eco-name-color,#173e2d) !important;
+  background-image:linear-gradient(90deg,var(--eco-name-color,#173e2d) 0%,color-mix(in srgb,var(--eco-name-color,#173e2d) 58%,white) 43%,#fff 50%,color-mix(in srgb,var(--eco-name-color,#173e2d) 58%,white) 57%,var(--eco-name-color,#173e2d) 100%) !important;
+  background-size:180% 100% !important; background-clip:text !important; -webkit-background-clip:text !important;
+  -webkit-text-fill-color:transparent !important; animation:eco-name-obsidian-flash 2.8s ease-in-out infinite !important;
+}
+.eco-name-effect-admin-celestial {
+  color:var(--eco-name-color,#173e2d) !important;
+  background-image:linear-gradient(115deg,var(--eco-name-color,#173e2d),color-mix(in srgb,var(--eco-name-color,#173e2d) 45%,#36dce8),#fff,color-mix(in srgb,var(--eco-name-color,#173e2d) 55%,#b58cff),var(--eco-name-color,#173e2d)) !important;
+  background-size:320% 100% !important; background-clip:text !important; -webkit-background-clip:text !important;
+  -webkit-text-fill-color:transparent !important; animation:eco-name-aurora-flow 7s ease-in-out infinite !important;
+  text-shadow:0 0 10px color-mix(in srgb,var(--eco-name-color,#173e2d) 36%,transparent) !important;
+}
+.eco-member-link.eco-name-effect-tech-guide,
+.pf-hero .eco-name-effect-tech-guide,
+.eco-member-card .eco-name-effect-tech-guide { color:var(--eco-name-color,#173e2d) !important; }
+
+/* Interactive hue/saturation wheel in the profile editor. */
+.eco-wheel-layout { display:grid; grid-template-columns:minmax(230px,1fr) minmax(180px,.8fr); align-items:start; gap:22px; }
+.eco-wheel-column { display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+.eco-color-wheel { display:block; width:220px; height:220px; max-width:100%; border-radius:50%; cursor:crosshair; touch-action:none; filter:drop-shadow(0 5px 12px rgba(0,0,0,.15)); }
+.eco-lightness-control { display:grid; gap:7px; width:min(100%,220px); color:var(--ink); font-size:12px; font-weight:750; }
+.eco-lightness-control input { width:100%; accent-color:var(--brand); cursor:pointer; }
+.eco-wheel-details { display:flex; align-items:center; gap:9px; color:var(--ink); font-size:12px; }
+.eco-color-swatch { width:24px; height:24px; border:2px solid var(--paper); border-radius:50%; box-shadow:0 0 0 1px var(--line-strong); }
+.eco-color-value { font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+.eco-wheel-column .eco-color-control { flex-wrap:wrap; }
+.eco-wheel-column .eco-color-control input[type=color] { flex:none; }
+.eco-wheel-trim { min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--paper); }
+.eco-wheel-trim h4 { margin:0 0 12px; font-size:13px; }
+.eco-border-admin-royal,.eco-border-admin-obsidian,.eco-border-admin-celestial { border-color:var(--eco-accent-color,#c5a04a) !important; }
+.eco-frame-admin-royal .p-avatar,.eco-frame-admin-obsidian .p-avatar,.eco-frame-admin-celestial .p-avatar { border-color:var(--eco-accent-color,#c5a04a) !important; }
+@keyframes eco-name-color-pulse {
+  0%,100% { background-position:100% 50%; filter:brightness(.94); text-shadow:0 0 5px color-mix(in srgb,var(--eco-name-color,#173e2d) 30%,transparent); }
+  50% { background-position:0 50%; filter:brightness(1.2); text-shadow:0 0 15px color-mix(in srgb,var(--eco-name-color,#173e2d) 64%,transparent); }
+}
+@keyframes eco-name-shine { 0%,100% { background-position:100% 50%; } 50% { background-position:0 50%; } }
+@keyframes eco-name-custom-glow {
+  0%,100% { text-shadow:0 0 4px color-mix(in srgb,var(--eco-name-color,#173e2d) 24%,transparent); }
+  50% { text-shadow:0 0 15px color-mix(in srgb,var(--eco-name-color,#173e2d) 72%,transparent),0 0 24px color-mix(in srgb,var(--eco-name-color,#173e2d) 40%,transparent); }
+}
+@keyframes eco-name-metal-sweep { 0% { background-position:100% 50%; } 100% { background-position:-150% 50%; } }
+@keyframes eco-name-obsidian-flash { 0%,100% { background-position:100% 50%; filter:brightness(.88); } 50% { background-position:0 50%; filter:brightness(1.25); } }
+@keyframes eco-name-aurora-flow { 0%,100% { background-position:100% 50%; filter:hue-rotate(0deg) brightness(.98); } 50% { background-position:0 50%; filter:hue-rotate(18deg) brightness(1.2); } }
+@media(max-width:560px) { .eco-wheel-layout { grid-template-columns:1fr; } .eco-wheel-trim { width:100%; } }
+@media(prefers-reduced-motion:reduce) {
+  .eco-name-effect-custom-spectrum,.eco-name-effect-reviewer,.eco-name-effect-tech-guide,
+  .eco-name-effect-admin-royal,.eco-name-effect-admin-obsidian,.eco-name-effect-admin-celestial { animation:none !important; }
+}
+
+/* Banner thumbnails are visible in the style picker before selecting an option. */
+.eco-style-option-banner { min-height:128px; }
+.eco-banner-option-preview { display:block; width:100%; height:64px; margin:0 0 9px; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:8px; background-size:cover; background-position:center; background-repeat:no-repeat; }
+.eco-banner-option-preview-forest { background-image:linear-gradient(120deg,#153d2b,#3f7852 58%,#a5a365); }
+.eco-banner-option-preview-reviewer { background-image:radial-gradient(circle at 80% 18%,rgba(255,224,139,.4),transparent 35%),linear-gradient(112deg,#173e2d,#276347 60%,#8b6a2a); }
+.eco-banner-option-preview-tech-guide { background-image:radial-gradient(circle at 80% 18%,rgba(117,255,216,.3),transparent 35%),linear-gradient(112deg,#103b43,#116d62 60%,#1b8270); }
+.eco-banner-option-preview-admin-royal { background-image:url("assets/profile-banners/royal-gold.webp"); }
+.eco-banner-option-preview-admin-obsidian { background-image:url("assets/profile-banners/obsidian.webp"); }
+.eco-banner-option-preview-admin-celestial { background-image:url("assets/profile-banners/celestial.webp"); }
+.eco-banner-option-preview-admin-evergreen { background-image:url("assets/profile-banners/evergreen.webp"); }

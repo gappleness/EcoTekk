@@ -69,3 +69,9 @@ A `.gitignore` now blocks service-account files, `.env`, private keys and toolin
 - Restricting a member blocks writes only. Truly disabling an account in Firebase Auth needs the Admin SDK (Cloud Functions), which would need the Blaze plan.
 - Statistics read up to 500 documents per list (a "+" shows when capped). Fine for a prototype; use aggregated counters if it grows.
 - Reviews show the member's display name publicly.
+
+## 8. Profile banner artwork and custom name colours
+- The luxury banner images are bundled in `assets/profile-banners/` (`royal-gold.webp`, `obsidian.webp`, `celestial.webp`, and `evergreen.webp`). Keep this folder in the deployed project; the site loads the images locally and does not need Firebase Storage for them.
+- To use your own artwork, replace one of those `.webp` files while keeping the same filename. Alternatively, add another image in that folder and update the matching `background-image` URL and banner option in `profile-customization.css` and `profile-customization.js`.
+- The **My Space → Profile customization** editor has an interactive name-colour wheel, a brightness slider, an exact browser colour picker, and a separate accent/trim colour. The chosen name colour is saved with the user's public profile and is used by the selected animation.
+- The Royal Gold, Obsidian, Celestial, and Gilded Evergreen banner choices are administrator-only. Publish the updated `firestore.rules` after deploying this update so the server enforces that restriction.

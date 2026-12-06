@@ -12,7 +12,8 @@
       { id: 'tech-guide', label: 'Tech guide', detail: 'A cool teal banner with a soft glow.', badge: 'helper', badgeName: 'Certified Tech Guide' },
       { id: 'admin-royal', label: 'Royal gold', detail: 'Midnight velvet, gold filigree and a regal glow.', admin: true },
       { id: 'admin-obsidian', label: 'Obsidian', detail: 'Black crystal with platinum highlights.', admin: true },
-      { id: 'admin-celestial', label: 'Celestial', detail: 'Deep indigo with a celestial shimmer.', admin: true }
+      { id: 'admin-celestial', label: 'Celestial', detail: 'Deep indigo with a celestial shimmer.', admin: true },
+      { id: 'admin-evergreen', label: 'Gilded evergreen', detail: 'Emerald velvet framed by gold leaves.', admin: true }
     ],
     frame: [
       { id: 'plain', label: 'Clean frame', detail: 'A simple profile avatar.' },
@@ -32,7 +33,7 @@
     ],
     nameEffect: [
       { id: 'none', label: 'Static name', detail: 'No animation.' },
-      { id: 'custom-spectrum', label: 'Colour flow', detail: 'Animated spectrum using your chosen name colour.', badge: null },
+      { id: 'custom-spectrum', label: 'Colour pulse', detail: 'A clean glow animation using your chosen name colour.', badge: null },
       { id: 'reviewer', label: 'Shimmer', detail: 'A slow gold shine across your name.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
       { id: 'tech-guide', label: 'Glow pulse', detail: 'A soft green glow around your name.', badge: 'helper', badgeName: 'Certified Tech Guide' },
       { id: 'admin-royal', label: 'Royal aura', detail: 'Gold metallic animated lettering.', admin: true },
@@ -115,14 +116,22 @@
   }
   function applyNameEffect(element, effect) {
     if (!element) return;
-    element.classList.remove('eco-name-effect-none', 'eco-name-effect-custom-spectrum', 'eco-name-effect-reviewer', 'eco-name-effect-tech-guide', 'eco-name-effect-admin-royal', 'eco-name-effect-admin-obsidian', 'eco-name-effect-admin-celestial');
-    var safeEffect = ['none','custom-spectrum','reviewer','tech-guide','admin-royal','admin-obsidian','admin-celestial'].indexOf(effect) !== -1 ? effect : 'none';
+    CATALOGUE.nameEffect.forEach(function (option) { element.classList.remove('eco-name-effect-' + option.id); });
+    var safeEffect = CATALOGUE.nameEffect.some(function (option) { return option.id === effect; }) ? effect : 'none';
     element.classList.add('eco-name-effect-' + safeEffect);
+  }
+  function applyNameColor(element, color) {
+    if (!element) return;
+    var safeColor = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : DEFAULTS.nameColor;
+    element.style.setProperty('--eco-name-color', safeColor);
+    element.style.color = safeColor;
   }
   function decorateName(element, uid) {
     if (!element || !uid) return;
-    load(uid).then(function (profile) { applyNameEffect(element, profile.settings.nameEffect); element.style.color = profile.settings.nameColor; })
-      .catch(function () { /* Cosmetic data must never block the surrounding page. */ });
+    load(uid).then(function (profile) {
+      applyNameEffect(element, profile.settings.nameEffect);
+      applyNameColor(element, profile.settings.nameColor);
+    }).catch(function () { /* Cosmetic data must never block the surrounding page. */ });
   }
   function memberLink(label, uid) {
     var a = document.createElement('a');
@@ -147,6 +156,7 @@
     save: save,
     apply: apply,
     applyNameEffect: applyNameEffect,
+    applyNameColor: applyNameColor,
     decorateName: decorateName,
     memberLink: memberLink,
     clearCache: function (uid) { if (uid) delete cache[uid]; else cache = Object.create(null); }
