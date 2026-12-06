@@ -2,7 +2,7 @@
    Only people with a document at admins/{uid} can read what this page loads. The page checks that first, but the real
    protection is firestore.rules: a non-admin who opens this page just gets "permission denied" from every query.
 
-   Tabs: Overview (statistics) · Members (restrict / admin role) · Reviews (moderate) · Community (moderate) · Resolved
+   Tabs: Overview (statistics) · Members (restrict / admin role) · Reviews (moderate) · Community (moderate) · Resolved · Certifications (approve badge requests)
    All lists are capped (LIMIT) to keep reads small on the free plan; a "+" after a number means "at least this many". */
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
 
   var db = null, me = null;
   try { if (window.firebase && firebase.apps && firebase.apps.length) db = firebase.firestore(); } catch (e) { db = null; }
-  var data = {};   // profiles, admins, bans, posts, reports, resolutions, reviews
+  var data = {};   // profiles, admins, bans, posts, reports, resolutions, reviews, certRequests
 
   function load(name, query) {
     return query.get().then(function (s) { var rows = []; s.forEach(function (d) { rows.push({ id: d.id, ref: d.ref, data: d.data() }); }); data[name] = rows; })
@@ -29,7 +29,8 @@
       load('posts', db.collection('posts').orderBy('createdAt', 'desc').limit(LIMIT)),
       load('reports', db.collection('issueReports').limit(LIMIT)),
       load('resolutions', db.collection('resolutions').limit(1000)),
-      load('reviews', db.collectionGroup('reviews').limit(LIMIT))
+      load('reviews', db.collectionGroup('reviews').limit(LIMIT)),
+      load('certRequests', db.collection('certRequests').orderBy('updatedAt', 'desc').limit(200))
     ]);
   }
 
@@ -70,7 +71,8 @@
       statCard(num(issues), '“I have this issue” counts', 'across device topics'),
       statCard(num(data.reviews.length, data.reviews.length >= LIMIT), 'Ratings', num(data.reviews.filter(function (r) { return r.data.comment; }).length) + ' with a comment'),
       statCard(num(posts.length, posts.length >= LIMIT), 'Forum topics', num(posts.filter(function (p) { return p.data.solved; }).length) + ' solved'),
-      statCard(pct(fixed, resolutions.length), 'Reported as fixed', num(resolutions.length) + ' answers to “Did this fix it?”')
+      statCard(pct(fixed, resolutions.length), 'Reported as fixed', num(resolutions.length) + ' answers to “Did this fix it?”'),
+      statCard(num(data.certRequests.filter(function (r) { return r.data.status === 'pending'; }).length), 'Certification requests waiting', 'see the Certifications tab')
     );
     box.append(grid);
 
@@ -201,8 +203,89 @@
     box.append(two, sp); return box;
   }
 
+  /* ---------------------------- Certifications ---------------------------- */
+  /* Members who reach a milestone get a request filed for them automatically (profile.js). Staff re-check the live
+     numbers here and approve or decline. Approving writes the badge (userStats/{uid}/certs/{certId}) and marks the
+     request approved in ONE batch; firestore.rules refuses the badge unless the request is being approved. */
+  function certDef(id) { return (window.EcoBadges && EcoBadges.CERTS || []).filter(function (c) { return c.id === id; })[0]; }
+  function certifications() {
+    var box = el('div'), w = failedNote(['certRequests']); if (w) box.append(w);
+    if (!window.EcoBadges) { box.append(el('p', 'admin-warn', 'badges.js did not load on this page.')); return box; }
+    var all = data.certRequests, FV = firebase.firestore.FieldValue;
+    function by(status) { return all.filter(function (r) { return r.data.status === status; }); }
+    var grid = el('div', 'admin-stats');
+    grid.append(statCard(num(by('pending').length), 'Waiting for review', 'oldest first below'), statCard(num(by('approved').length), 'Certified members'), statCard(num(by('declined').length), 'Declined'));
+    box.append(grid);
+
+    var p = panel('Pending requests', 'Each request was filed automatically when the member passed the milestone. The numbers in the request are a snapshot; “Check live numbers” re-reads them now. A badge can only be approved when the live numbers meet the criteria.');
+    var pend = by('pending').sort(function (a, b) { return (a.data.createdAt && a.data.createdAt.seconds || 0) - (b.data.createdAt && b.data.createdAt.seconds || 0); });
+    if (!pend.length) p.append(el('p', 'admin-empty', 'No requests waiting. Nice.'));
+    pend.forEach(function (r) {
+      var d = r.data, c = certDef(d.certId); if (!c) return;
+      var item = el('div', 'admin-item'), top = el('div', 'admin-item-top');
+      top.append(el('strong', '', (d.name || 'Member')), el('span', 'admin-pill admin', c.name), el('span', 'admin-meta', 'requested ' + day(d.createdAt)));
+      item.append(top);
+      var live = el('div', 'admin-cert-live'); live.append(el('p', 'et-small', 'Snapshot when requested: ' + Object.keys(d.snapshot || {}).map(function (k) { return k + ' ' + d.snapshot[k]; }).join(' · ')));
+      item.append(live);
+      var acts = el('div', 'admin-actions');
+      var check = el('button', 'admin-btn', 'Check live numbers'); check.type = 'button';
+      var ok = el('button', 'admin-btn', 'Approve'); ok.type = 'button'; ok.disabled = true;
+      var no = el('button', 'admin-btn danger', 'Decline'); no.type = 'button';
+      function runCheck() {
+        check.disabled = true; check.textContent = 'Checking…';
+        EcoBadges.forget(d.uid);
+        return EcoBadges.stats(d.uid, { fresh: true }).then(function (s) {
+          live.replaceChildren();
+          var met = EcoBadges.certProgress(c, s);
+          met.forEach(function (m) { live.append(el('p', 'admin-cert-line ' + (m.met ? 'ok' : 'no'), (m.met ? '✓ ' : '✗ ') + m.have + ' / ' + m.need + ' ' + m.label)); });
+          if (s.failed) live.append(el('p', 'admin-warn', 'Some numbers could not be read, so this check may be incomplete.'));
+          ok.disabled = !EcoBadges.meets(c, s) || s.failed; check.disabled = false; check.textContent = 'Check again';
+          if (EcoBadges.meets(c, s) && s.certs && s.certs[c.id]) { ok.disabled = true; live.append(el('p', 'admin-warn', 'This member already holds the badge.')); }
+        }).catch(function () { check.disabled = false; check.textContent = 'Check failed. Retry'; });
+      }
+      check.onclick = runCheck;
+      ok.onclick = function () {
+        if (!confirm('Award “' + c.name + '” to ' + (d.name || 'this member') + '?')) return; ok.disabled = true;
+        var b = db.batch();
+        b.set(db.collection('userStats').doc(d.uid).collection('certs').doc(d.certId), { certId: d.certId, by: me.uid, createdAt: FV.serverTimestamp() });
+        b.update(r.ref, { status: 'approved', decidedBy: me.uid, decidedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
+        b.commit().then(function () { EcoBadges.forget(d.uid); return refresh('certs'); }).catch(function () { ok.disabled = false; ok.textContent = 'Failed'; });
+      };
+      no.onclick = function () {
+        var note = prompt('Why not yet? The member will see this (200 characters max):'); if (note === null) return; no.disabled = true;
+        r.ref.update({ status: 'declined', note: note.trim().slice(0, 200), decidedBy: me.uid, decidedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() })
+          .then(function () { return refresh('certs'); }).catch(function () { no.disabled = false; no.textContent = 'Failed'; });
+      };
+      acts.append(check, ok, no); item.append(acts); p.append(item);
+      if (pend.indexOf(r) < 8) runCheck();   // auto-check the first few so the criteria are visible straight away
+    });
+    box.append(p);
+
+    var h = panel('Decided', 'Revoking removes the badge and the member can no longer ask again; use it for abuse, not for a missed milestone.');
+    var done = all.filter(function (r) { return r.data.status !== 'pending'; });
+    if (!done.length) h.append(el('p', 'admin-empty', 'Nothing decided yet.'));
+    done.slice(0, 60).forEach(function (r) {
+      var d = r.data, c = certDef(d.certId), item = el('div', 'admin-item'), top = el('div', 'admin-item-top');
+      top.append(el('strong', '', d.name || 'Member'), el('span', 'admin-pill ' + (d.status === 'approved' ? 'admin' : 'banned'), d.status), el('span', 'admin-meta', (c ? c.name : d.certId) + ' · ' + day(d.decidedAt || d.updatedAt)));
+      item.append(top); if (d.note) item.append(el('p', '', 'Note: ' + d.note));
+      if (d.status === 'approved') {
+        var rv = el('button', 'admin-btn danger', 'Revoke badge'); rv.type = 'button';
+        rv.onclick = function () {
+          var note = prompt('Reason for removing the badge (shown to the member):'); if (note === null) return; rv.disabled = true;
+          var b = db.batch();
+          b.delete(db.collection('userStats').doc(d.uid).collection('certs').doc(d.certId));
+          b.update(r.ref, { status: 'revoked', note: note.trim().slice(0, 200), decidedBy: me.uid, decidedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
+          b.commit().then(function () { EcoBadges.forget(d.uid); return refresh('certs'); }).catch(function () { rv.disabled = false; rv.textContent = 'Failed'; });
+        };
+        item.append(rv);
+      }
+      h.append(item);
+    });
+    box.append(h); return box;
+  }
+
   /* -------------------------------- shell -------------------------------- */
-  var TABS = [['overview', 'Overview', overview], ['members', 'Members', members], ['reviews', 'Reviews', reviews], ['community', 'Community', community], ['resolved', 'Resolved', resolved]];
+  var TABS = [['overview', 'Overview', overview], ['members', 'Members', members], ['reviews', 'Reviews', reviews], ['community', 'Community', community], ['resolved', 'Resolved', resolved], ['certs', 'Certifications', certifications]];
   var current = 'overview', body = el('div', 'admin-body');
   function show(id) {
     current = id; location.hash = id;

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EcoTekk | Value Lab</title>
+  <meta name="description" content="Simulate your phone’s age, battery, screen and damage to estimate its second-hand value, and see whether repairing it first is worth it.">
+  <meta name="theme-color" content="#0B2E21">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+  <link rel="stylesheet" href="stylesheet.css?v=20261206">
+  <link rel="stylesheet" href="experience.css?v=20261206">
+  <link rel="stylesheet" href="simulator.css?v=20261206">
+  <link rel="stylesheet" href="ai-helper.css?v=20261206">
+  <script src="theme.js?v=20261206"></script>
+</head>
+<body class="page-workspace page-sim">
+<nav class="et-nav" aria-label="Main navigation">
+  <div class="et-nav-inner">
+    <a href="index.html" class="logo" aria-label="EcoTekk home"><span class="logo-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5C12 3.7 5.2 5.3 4 11.4c-.7 3.8 2 6.8 5.6 6.4C16 16.8 19.1 10.7 20.5 3.5Z"/><path d="M3.5 21c3.2-5.8 7.2-9.2 12.1-12"/><path d="M8.2 17.5c-2.2.1-4.4-.5-5.7-2"/></svg></span><span class="logo-word">EcoTekk<small>technology, responsibly</small></span></a>
+    <button class="nav-menu-toggle" id="nav-menu-toggle" type="button" aria-controls="et-nav-links" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+    <ul class="et-nav-links" id="et-nav-links"><li><a href="explore.html">Device explorer</a></li><li><a href="simulator.html">Value lab</a></li><li><a href="home.html">Repair &amp; recycle</a></li><li><a href="forum.html">Community</a></li><li id="nav-auth"><a href="login.html">Sign in</a></li><li><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button></li></ul>
+  </div>
+</nav>
+<main class="et-workspace">
+  <div class="et-container">
+    <div class="workspace-heading" data-reveal="left"><div><span class="et-eyebrow">EcoTekk / Value Lab</span><h1>What is your phone worth?</h1><p class="et-lead">Tell us the model, how long you have had it and what is wrong with it. Watch the damage appear on the phone, see a fair second-hand price range, and find out whether fixing it first is worth the money.</p></div><span class="workspace-aside-tag"><i></i> Simulation, not an appraisal</span></div>
+    <div class="sim-layout">
+      <form class="et-card sim-form" id="simForm" autocomplete="off" aria-label="Phone condition"><p class="sim-loading">Loading the simulator…</p></form>
+      <div class="sim-side">
+        <section class="et-card sim-stage" aria-label="Phone preview">
+          <div class="sim-tabs" role="tablist" aria-label="Phone view">
+            <button type="button" role="tab" class="sim-tab on" data-view="Front" aria-selected="true">Front</button>
+            <button type="button" role="tab" class="sim-tab" data-view="Back" aria-selected="false">Back</button>
+            <button type="button" role="tab" class="sim-tab" data-view="Inside" aria-selected="false">Battery</button>
+          </div>
+          <div class="sim-phone">
+<svg id="svgFront" class="sim-svg" viewBox="0 0 300 560" role="img" aria-label="Front of the phone, showing the damage you selected">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2e21"/><stop offset=".55" stop-color="#0f6b3e"/><stop offset="1" stop-color="#3fb97b"/></linearGradient>
+    <clipPath id="scr"><rect x="52" y="34" width="196" height="492" rx="26"/></clipPath>
+  </defs>
+  <rect class="ph-body" x="40" y="20" width="220" height="520" rx="38"/>
+  <g clip-path="url(#scr)">
+    <rect x="52" y="34" width="196" height="492" fill="url(#wall)"/>
+    <circle cx="230" cy="90" r="90" fill="#fff" opacity=".07"/><circle cx="70" cy="440" r="120" fill="#e2b13c" opacity=".09"/>
+    <text x="150" y="132" text-anchor="middle" class="ph-clock">9:41</text>
+    <text x="150" y="154" text-anchor="middle" class="ph-date">Sunday, December 6</text>
+    <g class="ph-apps" fill="#fff" opacity=".88"><rect x="72" y="300" width="38" height="38" rx="10"/><rect x="131" y="300" width="38" height="38" rx="10"/><rect x="190" y="300" width="38" height="38" rx="10"/><rect x="72" y="360" width="38" height="38" rx="10"/><rect x="131" y="360" width="38" height="38" rx="10"/><rect x="190" y="360" width="38" height="38" rx="10"/></g>
+    <rect x="68" y="466" width="164" height="44" rx="22" fill="#fff" opacity=".16"/>
+    <rect x="120" y="518" width="60" height="4" rx="2" fill="#fff" opacity=".7"/>
+    <g id="fxScratch" class="fx" hidden stroke="#fff" stroke-width=".8" opacity=".35"><path d="M70 180l50 -18M120 250l70 -30M90 400l90 -34M180 470l50 -22M60 320l40 -10"/></g>
+    <g id="fxHair" class="fx" hidden fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M248 70L212 112L196 124L172 168L170 176" stroke-width="1.6" opacity=".9"/><path d="M212 112L224 152" stroke-width="1.1" opacity=".8"/></g>
+    <g id="fxShatter" class="fx" hidden></g>
+    <g id="fxLines" class="fx" hidden><rect x="104" y="34" width="3" height="492" fill="#3dff8a" opacity=".85"/><rect x="176" y="34" width="2" height="492" fill="#ff3df0" opacity=".7"/><rect x="176" y="34" width="2" height="492" fill="#000" opacity=".25" transform="translate(5 0)"/><g fill="#000"><rect x="206" y="280" width="4" height="4"/><rect x="214" y="288" width="3" height="3"/><rect x="94" y="360" width="4" height="4"/><rect x="132" y="440" width="3" height="3"/></g></g>
+    <g id="fxBurn" class="fx" hidden><rect x="52" y="34" width="196" height="26" fill="#fff" opacity=".12"/><rect x="68" y="470" width="164" height="40" rx="20" fill="#ffe08a" opacity=".16"/><ellipse cx="190" cy="220" rx="46" ry="62" fill="#ff7bd2" opacity=".16"/></g>
+    <g id="fxTouch" class="fx" hidden><rect x="64" y="300" width="172" height="100" rx="10" fill="none" stroke="#ffd75e" stroke-dasharray="5 4" stroke-width="1.4"/><g fill="none" stroke="#fff" stroke-width="1.5"><circle cx="110" cy="200" r="9"><animate attributeName="r" values="4;16;4" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0;.9" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="198" cy="250" r="9"><animate attributeName="r" values="4;16;4" dur="3.1s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0;.9" dur="3.1s" repeatCount="indefinite"/></circle></g></g>
+    <g id="fxLiquid" class="fx" hidden><rect x="52" y="34" width="196" height="492" fill="#bfe6ff" opacity=".12"/><g fill="#d8f0ff" opacity=".55"><circle cx="90" cy="80" r="6"/><circle cx="196" cy="110" r="4"/><circle cx="130" cy="210" r="7"/><circle cx="210" cy="330" r="5"/><circle cx="80" cy="410" r="8"/><circle cx="170" cy="470" r="5"/></g><path d="M52 500c40 -18 80 8 120 -4s60 -14 76 -6v36H52z" fill="#7cc4f2" opacity=".35"/></g>
+    <g id="fxLock" class="fx" hidden><rect x="52" y="34" width="196" height="492" fill="#07140e" opacity=".82"/><g transform="translate(150 250)"><rect x="-26" y="-6" width="52" height="42" rx="8" fill="#e2b13c"/><path d="M-14 -6v-14a14 14 0 0 1 28 0v14" fill="none" stroke="#e2b13c" stroke-width="7"/></g><text x="150" y="324" text-anchor="middle" class="ph-lock">Sign in with the</text><text x="150" y="344" text-anchor="middle" class="ph-lock">previous owner’s account</text></g>
+  </g>
+  <circle cx="150" cy="52" r="6" fill="#050b08"/>
+</svg>
+<svg id="svgBack" class="sim-svg" viewBox="0 0 300 560" role="img" aria-label="Back of the phone, showing body damage" hidden>
+  <defs><clipPath id="bk"><rect x="40" y="20" width="220" height="520" rx="38"/></clipPath>
+  <radialGradient id="bulge" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <rect class="ph-back" x="40" y="20" width="220" height="520" rx="38"/>
+  <g clip-path="url(#bk)">
+    <rect x="58" y="40" width="96" height="104" rx="26" fill="#0e1b15"/><circle cx="90" cy="72" r="17" fill="#1f3a2d" stroke="#6fd0a0" stroke-width="2"/><circle cx="90" cy="72" r="8" fill="#050b08"/><circle cx="124" cy="104" r="17" fill="#1f3a2d" stroke="#6fd0a0" stroke-width="2"/><circle cx="124" cy="104" r="8" fill="#050b08"/><circle cx="126" cy="64" r="6" fill="#e2b13c"/>
+    <g transform="translate(150 330) scale(2.4)" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" transform-origin="center"><path transform="translate(-12 -12)" d="M20.5 3.5C12 3.7 5.2 5.3 4 11.4c-.7 3.8 2 6.8 5.6 6.4C16 16.8 19.1 10.7 20.5 3.5Z"/><path transform="translate(-12 -12)" d="M3.5 21c3.2-5.8 7.2-9.2 12.1-12"/></g>
+    <g id="fxBulge" class="fx" hidden><ellipse cx="150" cy="330" rx="86" ry="150" fill="url(#bulge)"/><path d="M60 180C90 140 210 140 240 180" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="3"/><path d="M60 480C90 520 210 520 240 480" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="3"/></g>
+    <g id="fxScuff" class="fx" hidden stroke="#fff" stroke-width="1" opacity=".4" stroke-linecap="round"><path d="M50 120l8 14M252 200l-6 16M60 470l12 6M236 500l-14 -4M150 534l24 -2M48 300l5 12"/></g>
+    <g id="fxDent" class="fx" hidden><path d="M40 160q14 10 0 24" fill="#000" fill-opacity=".35"/><path d="M260 330q-16 12 0 28" fill="#000" fill-opacity=".35"/><path d="M80 540q14 -12 30 0" fill="#000" fill-opacity=".35"/><path d="M250 56q-14 4 -10 -14" fill="#000" fill-opacity=".35"/></g>
+    <g id="fxBackCrack" class="fx" hidden></g>
+  </g>
+</svg>
+<svg id="svgInside" class="sim-svg" viewBox="0 0 300 560" role="img" aria-label="Cutaway of the phone showing the battery" hidden>
+  <rect class="ph-body" x="40" y="20" width="220" height="520" rx="38" opacity=".9"/>
+  <rect x="54" y="34" width="192" height="492" rx="28" fill="#0e1b15"/>
+  <g fill="#1f3a2d" stroke="#6fd0a0" stroke-width="1"><rect x="68" y="48" width="164" height="70" rx="10"/><rect x="82" y="60" width="34" height="22" rx="4"/><rect x="124" y="60" width="34" height="22" rx="4"/><rect x="166" y="60" width="50" height="22" rx="4"/><rect x="82" y="90" width="134" height="12" rx="3"/></g>
+  <text x="150" y="140" text-anchor="middle" class="ph-cap">Mainboard</text>
+  <g id="cellNormal">
+    <rect x="76" y="160" width="148" height="290" rx="14" fill="#10231a" stroke="#6fd0a0" stroke-width="2"/>
+    <rect id="cellFill" x="82" y="166" width="136" height="278" rx="10" fill="#3fb97b"/>
+    <rect x="130" y="152" width="40" height="10" rx="3" fill="#6fd0a0"/>
+  </g>
+  <g id="cellSwollen" hidden>
+    <path d="M76 190C40 220 34 390 76 430L224 430C266 390 260 220 224 190C190 176 110 176 76 190Z" fill="#7a2418" stroke="#ff6b52" stroke-width="3"><animate attributeName="stroke-opacity" values="1;.35;1" dur="1.3s" repeatCount="indefinite"/></path>
+    <path d="M52 300l-26 0M26 300l8 -8M26 300l8 8M248 300l26 0M274 300l-8 -8M274 300l-8 8" stroke="#ffb3a6" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g transform="translate(150 310)"><path d="M0 -34L32 22H-32Z" fill="#ffd75e" stroke="#7a2418" stroke-width="3" stroke-linejoin="round"/><rect x="-3" y="-14" width="6" height="22" rx="3" fill="#7a2418"/><circle cy="15" r="3.5" fill="#7a2418"/></g>
+  </g>
+  <text id="cellLabel" x="150" y="476" text-anchor="middle" class="ph-cap">Battery</text>
+  <rect x="124" y="508" width="52" height="10" rx="5" fill="#6fd0a0"/><text x="150" y="498" text-anchor="middle" class="ph-cap" id="portLabel">Charging port</text>
+</svg></div>
+          <p class="sim-caption" id="simCaption" role="status" aria-live="polite">Your selections show up on the phone as you make them.</p>
+        </section>
+        <section class="et-card sim-result" id="simResult" aria-live="polite"><p class="et-small">Enter what the phone cost new to see an estimate.</p></section>
+      </div>
+    </div>
+    <div class="sim-details" id="simDetails"></div>
+    <p class="et-note sim-disclaimer">Value Lab is an educational simulation. It turns your answers into a price range with a simple, published rule set (age, condition and typical repair costs). It does not look at real listings, so real offers can be higher or lower. Prices are in Philippine pesos.</p>
+  </div>
+</main>
+<div class="sim-mini" id="simMini" hidden><div><small>Estimated value</small><strong id="simMiniValue">–</strong></div><a href="#simResult" class="et-btn">Details</a></div>
+<footer class="et-footer">
+  <div class="et-container">
+    <div class="footer-inner">
+      <a href="index.html" class="footer-brand"><span class="logo-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5C12 3.7 5.2 5.3 4 11.4c-.7 3.8 2 6.8 5.6 6.4C16 16.8 19.1 10.7 20.5 3.5Z"/><path d="M3.5 21c3.2-5.8 7.2-9.2 12.1-12"/><path d="M8.2 17.5c-2.2.1-4.4-.5-5.7-2"/></svg></span>EcoTekk</a>
+      <nav class="footer-links" aria-label="Footer navigation"><a href="explore.html">Device explorer</a><a href="simulator.html">Value lab</a><a href="home.html">Repair &amp; recycle</a><a href="forum.html">Community</a><a href="profile.html">My space</a></nav>
+    </div>
+    <p class="footer-copy">Understand it. Fix it. Reuse it. Recycle it. · EcoTekk is an educational prototype. Confirm provider details, operating hours and acceptance directly before visiting.</p>
+  </div>
+</footer>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js?v=20261206"></script>
+<script src="auth.js?v=20261206"></script>
+<script src="content.js?v=20261206"></script>
+<script src="device-database.js?v=20261206"></script>
+<script src="troubleshoot.js?v=20261206"></script>
+<script src="valuation.js?v=20261206"></script>
+<script src="experience.js?v=20261206" defer></script>
+<script src="simulator.js?v=20261206" defer></script>
+<script src="ai-helper.js?v=20261206" defer></script>
+</body></html>

@@ -631,6 +631,114 @@
         if ([...caseSelect.options].some(option => option.value === previous)) caseSelect.value = previous;
     }
 
+
+    // ---- Issue guide renderer ------------------------------------------------------------------------------------
+    function renderIssueGuide(g, id, brand, model, device) {
+        const T = window.EcoTroubleshoot;
+        const sev = T.SEVERITY[g.severity] || T.SEVERITY.safe;
+        const wrap = el('section', 'et-result ts-guide ts-' + sev.tone);
+        wrap.setAttribute('aria-label', 'Troubleshooting guide');
+
+        const banner = el('div', 'ts-banner');
+        banner.append(el('span', 'ts-badge', sev.label), el('p', '', g.banner));
+        wrap.append(banner);
+        if (g.emergency) {
+            const em = el('div', 'ts-emergency'); em.setAttribute('role', 'note');
+            em.append(el('strong', '', g.severity === 'stop' ? 'If it is already dangerous' : 'Stop if you see this'), el('p', '', g.emergency));
+            wrap.append(em);
+        }
+
+        const label = [brand, model].filter(Boolean).join(' ');
+        wrap.append(el('h3', '', 'What to do, in order' + (label ? ' · ' + label : '')));
+        const key = 'ecotekk-ts-' + id;
+        let done = [];
+        try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
+        const progress = el('p', 'ts-progress'); progress.setAttribute('role', 'status');
+        const list = el('ol', 'ts-steps');
+        function update() {
+            const ticked = [...list.querySelectorAll('input:checked')].map(n => Number(n.value));
+            progress.textContent = ticked.length + ' of ' + g.steps.length + ' steps done';
+            try { localStorage.setItem(key, JSON.stringify(ticked)); } catch (_) {}
+        }
+        g.steps.forEach((step, i) => {
+            const s = typeof step === 'string' ? { t: step, d: '' } : step;
+            const li = el('li', 'ts-step');
+            const lab = el('label', 'ts-step-label');
+            const box = el('input'); box.type = 'checkbox'; box.value = i; box.checked = done.includes(i);
+            box.addEventListener('change', update);
+            const text = el('span', 'ts-step-text');
+            text.append(el('strong', '', s.t));
+            if (s.d) text.append(el('span', '', s.d));
+            lab.append(box, text); li.append(lab); list.append(li);
+        });
+        wrap.append(list, progress); update();
+
+        // Brand notes: real menu paths and button combos for the brand chosen on the left.
+        if (g.kinds && g.kinds.length) {
+            const notes = T.brandNotes(brand, g.kinds);
+            const box = el('div', 'ts-brand');
+            box.append(el('h4', '', brand ? 'Notes for ' + brand + (model ? ' ' + model : '') : 'Brand-specific notes'));
+            if (!brand) box.append(el('p', 'et-small', 'Choose a brand on the left to see the exact menu names and button combinations for it. These are the general versions.'));
+            notes.forEach(n => {
+                const row = el('div', 'ts-note');
+                row.append(el('span', 'ts-note-kind', n.label), el('p', '', n.text));
+                box.append(row);
+            });
+            box.append(el('p', 'et-small', 'Menu names and button combinations change between software versions. If a step does not match your phone, search your exact model’s support page.'));
+            wrap.append(box);
+        }
+
+        if (g.dont && g.dont.length) {
+            const d = el('div', 'ts-dont'); d.append(el('h4', '', 'Please don’t'));
+            const ul = el('ul', ''); g.dont.forEach(t => ul.append(el('li', '', t))); d.append(ul); wrap.append(d);
+        }
+
+        // Outcome: what a fix usually is, who does it, rough cost, and what it does to resale value.
+        if (g.outcome) {
+            const o = g.outcome, card = el('div', 'ts-outcome');
+            card.append(el('h4', '', 'If it needs a repair'));
+            const rows = el('dl', 'ts-dl');
+            function add(k, v) { rows.append(el('dt', '', k), el('dd', '', v)); }
+            add('Usual fix', o.fix);
+            add('Can you do it yourself?', o.diy === 'yes' ? 'Yes, the safe checks above are yours to do' : o.diy === 'maybe' ? 'Some of it. The repair itself is best left to a technician' : 'No. Leave this to a professional');
+            add('Typical time', o.time);
+            if (o.cost && o.cost.pct[1] > 0) add('Typical cost', 'Roughly ' + Math.round(o.cost.pct[0] * 100) + '–' + Math.round(o.cost.pct[1] * 100) + '% of what the phone cost new (never less than about ₱' + o.cost.min.toLocaleString() + '). Always get a written quote.');
+            card.append(rows);
+            const acts = el('div', 'et-actions');
+            if (g.sim) {
+                const q = new URLSearchParams({ case: id });
+                if (brand) q.set('brand', brand);
+                if (model) q.set('model', model);
+                acts.append(link('See what this does to resale value', 'simulator.html?' + q.toString()));
+            } else {
+                acts.append(link('Estimate what your phone is worth', 'simulator.html', true));
+            }
+            if (acts.children.length) card.append(acts);
+            wrap.append(card);
+        }
+
+        if (g.verify && g.verify.length) {
+            const v = el('div', 'ts-verify'); v.append(el('h4', '', 'How to know it is really fixed'));
+            const ul = el('ul', ''); g.verify.forEach(t => ul.append(el('li', '', t))); v.append(ul);
+            v.append(el('p', 'et-small', 'Once this holds for a few days, tap “Yes, it’s fixed” in the card on the right. It helps other people and shows staff which guides work.'));
+            wrap.append(v);
+        }
+
+        if (g.related && g.related.length) {
+            const rel = el('div', 'ts-related'); rel.append(el('h4', '', 'Related guides'));
+            const row = el('div', 'et-actions');
+            g.related.forEach(rid => {
+                const t = data[rid]; if (!t) return;
+                const q = new URLSearchParams({ category: t.category, device: t.device || 'Phone', case: rid });
+                if (brand && (t.device || 'Phone') === device) q.set('brand', brand);
+                if (model && (t.device || 'Phone') === device) q.set('model', model);
+                row.append(link(t.problem, 'explore.html?' + q.toString(), true));
+            });
+            if (row.children.length) { rel.append(row); wrap.append(rel); }
+        }
+        return wrap;
+    }
+
     function render(id, area) {
         const item = data[id];
         if (!item) return;
@@ -756,7 +864,11 @@
             };
         }
 
-        const dynamicGuide = (!exactGuide && (brand || model)) ? buildDynamicGuide() : null;
+        // Issue-specific guide (troubleshoot.js). When a topic has one, it replaces the generic brand/force-restart steps,
+        // because those are wrong for things like a swollen battery or a cracked screen.
+        const issueGuide = window.EcoTroubleshoot && window.EcoTroubleshoot.issues[id] ? window.EcoTroubleshoot.issues[id] : null;
+        if (issueGuide) output.append(renderIssueGuide(issueGuide, id, brand, model, device));
+        const dynamicGuide = (!issueGuide && !exactGuide && (brand || model)) ? buildDynamicGuide() : null;
         const guideToShow = exactGuide || dynamicGuide;
 
         if (guideToShow) {
@@ -765,7 +877,9 @@
             const steps = el('ul', '');
             guideToShow.steps.forEach(step => steps.append(el('li', '', step)));
             specific.append(steps);
-            if (exactGuide) {
+            if (exactGuide && issueGuide) {
+                specific.append(el('p', 'et-small', 'Extra notes written for this exact model. They add to the guide above.'));
+            } else if (exactGuide) {
                 specific.append(el('p', 'et-small', 'These steps are tailored to the exact model and issue you selected and are shown directly on EcoTekk.'));
             } else {
                 specific.append(el('p', 'et-small', 'These steps are generated for your selected brand' + (model ? ' and model' : '') + ' and device type. They stay on this page so you can follow them without leaving EcoTekk.'));
@@ -774,7 +888,7 @@
         }
 
         // Brand-level diagnostic suite (unique per brand, from device catalog)
-        if (brandDiag && (!exactGuide || brandDiag.steps.length)) {
+        if (brandDiag && !issueGuide && (!exactGuide || brandDiag.steps.length)) {
             const brandSec = el('section', 'et-result');
             brandSec.append(el('h3', '', 'Brand diagnostics: ' + brandDiag.title));
             const ul = el('ul', '');

@@ -3,12 +3,17 @@
 
    Data (see firestore.rules)
    - placeRatings/{placeId}                 { sum, count }   running total, only changed together with a review
-   - placeRatings/{placeId}/reviews/{uid}   { rating 1-5, comment (optional, 300 max), name, createdAt, updatedAt }
+   - placeRatings/{placeId}/reviews/{uid}   { rating 1-5, comment (optional, 300 max), name, createdAt, updatedAt, approvals? }
+   - placeRatings/{placeId}/reviews/{uid}/approvals/{voterUid}   { createdAt }          one marker per approving member
+   - userStats/{uid}/approvals/{placeId}__{voterUid}               { placeId, voterUid, createdAt }   the author's credit
+   - userStats/{uid}/reviewed/{placeId}                            { createdAt }          "this member wrote a review" (XP)
    placeId is the same id the "I went here" tally uses (dropoff-... / shop-...).
 
    Who can do what
    - Everyone, including guests: read the average and the comments.
    - Members who tapped "I went here" on that place: rate it, add or edit one optional comment.
+   - Any member (except the author): approve a review that helped them ("n people approved this review"). One approval per
+     member per review, and it can be taken back. Approvals feed the author's badges, level and Certified Reviewer track.
    - Admins: remove a review from admin.html.
    Ratings are display only. They never change the order of the list (it stays sorted by distance). */
 (function (global) {
@@ -113,7 +118,11 @@
         batch.set(aggRef, { sum: FV.increment(chosen), count: FV.increment(1) }, { merge: true });
       }
       save.disabled = true; fmsg.textContent = 'Saving…';
+      // New review: also leave the "reviews written" marker (profile XP). Edits of older reviews top it up afterwards.
+      if (!isEdit) batch.set(db.collection('userStats').doc(uid).collection('reviewed').doc(id), { createdAt: FV.serverTimestamp() });
       batch.commit().then(function () {
+        if (isEdit) db.collection('userStats').doc(uid).collection('reviewed').doc(id).set({ createdAt: FV.serverTimestamp() }).catch(function () { /* already there */ });
+        if (global.EcoBadges) EcoBadges.forget(uid);
         P.mine = { rating: chosen, comment: comment };
         save.disabled = false; form.hidden = true;
         note.textContent = isEdit ? 'Updated. Thanks for keeping it current.' : 'Thanks! Your rating was added.';
@@ -138,20 +147,74 @@
     return ui;
   }
 
+  /* Approve / un-approve someone else's review. Three writes in one batch (see firestore.rules):
+     the approval marker, the author's credit, and the review's own counter. */
+  function approve(placeId, authorUid, on) {
+    var FV = firebase.firestore.FieldValue, voter = user.uid;
+    var revRef = db.collection('placeRatings').doc(placeId).collection('reviews').doc(authorUid);
+    var markRef = revRef.collection('approvals').doc(voter);
+    var creditRef = db.collection('userStats').doc(authorUid).collection('approvals').doc(placeId + '__' + voter);
+    var b = db.batch();
+    if (on) {
+      b.set(markRef, { createdAt: FV.serverTimestamp() });
+      b.set(creditRef, { placeId: placeId, voterUid: voter, createdAt: FV.serverTimestamp() });
+      b.update(revRef, { approvals: FV.increment(1) });
+    } else {
+      b.delete(markRef); b.delete(creditRef);
+      b.update(revRef, { approvals: FV.increment(-1) });
+    }
+    return b.commit().then(function () { if (global.EcoBadges) EcoBadges.forget(authorUid); });
+  }
+
+  function approvalLine(n) { return n === 0 ? 'Be the first to approve' : n === 1 ? '1 person approved this review' : n.toLocaleString() + ' people approved this review'; }
+
   function loadComments(id, box) {
     box.replaceChildren(el('p', 'rate-note', 'Loading comments…'));
     db.collection('placeRatings').doc(id).collection('reviews').orderBy('createdAt', 'desc').limit(25).get().then(function (snap) {
       box.replaceChildren();
-      var shown = 0;
+      var shown = 0, mineUid = user && !user.isAnonymous ? user.uid : null;
       snap.forEach(function (d) {
-        var r = d.data();
+        var r = d.data(), authorUid = d.id;
         if (!r.comment) return;
         shown++;
         var item = el('div', 'rate-comment');
         var top = el('div', 'rate-comment-top');
         top.append(el('span', 'rate-comment-stars', stars(r.rating)), el('strong', '', r.name || 'Member'));
+        if (global.EcoBadges) top.append(EcoBadges.chip(authorUid, { only: 'certs' }));
         if (r.createdAt && r.createdAt.toDate) top.append(el('span', 'rate-comment-date', r.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'medium' })));
         item.append(top, el('p', '', r.comment));
+
+        var count = Math.max(0, Number(r.approvals) || 0), mine = false, busy = false;
+        var bar = el('div', 'rate-approve');
+        var btn = el('button', 'rate-approve-btn'); btn.type = 'button';
+        var label = el('span', 'rate-approve-count');
+        var msg = el('span', 'rate-approve-msg'); msg.setAttribute('role', 'status');
+        function paintApprove() {
+          btn.classList.toggle('on', mine); btn.setAttribute('aria-pressed', mine ? 'true' : 'false'); btn.disabled = busy;
+          btn.textContent = mine ? '✓ Approved' : '👍 Approve';
+          label.textContent = approvalLine(count) + (mine && count ? ' (including you)' : '');
+        }
+        if (authorUid === mineUid) { btn.hidden = true; label.textContent = count ? approvalLine(count) : 'No approvals yet'; }
+        else paintApprove();
+        btn.title = 'Approve this review if it was honest and helped you';
+        btn.addEventListener('click', function () {
+          if (!member()) { location.href = 'login.html?next=' + encodeURIComponent((location.pathname.split('/').pop() || 'index.html') + location.search); return; }
+          if (busy) return;
+          busy = true; msg.textContent = ''; paintApprove();
+          var want = !mine;
+          approve(id, authorUid, want).then(function () {
+            mine = want; count = Math.max(0, count + (want ? 1 : -1)); busy = false; paintApprove();
+          }).catch(function (err) {
+            busy = false; paintApprove();
+            msg.textContent = err && err.code === 'permission-denied' ? 'Could not save. This needs the updated Firestore rules and an account in good standing.' : 'Could not save right now.';
+          });
+        });
+        bar.append(btn, label, msg); item.append(bar);
+        // Did this member already approve it? (their own marker is the only thing the rules let them read)
+        if (mineUid && authorUid !== mineUid) {
+          db.collection('placeRatings').doc(id).collection('reviews').doc(authorUid).collection('approvals').doc(mineUid).get()
+            .then(function (s) { if (s.exists) { mine = true; paintApprove(); } }).catch(function () { /* rules not published yet */ });
+        }
         box.appendChild(item);
       });
       if (!shown) box.appendChild(el('p', 'rate-note', 'No written comments yet. Ratings can be left without one.'));

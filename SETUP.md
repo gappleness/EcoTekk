@@ -38,6 +38,26 @@ A `.gitignore` now blocks service-account files, `.env`, private keys and toolin
 - `badges.js`, `profile.html`: "Helped n people" badges.
 - `community-tally.js` is an old unused file (tracker.js has its own tally). It still describes the old guest behaviour; safe to delete.
 
+## 6. New in this update: badges, levels, certifications, Value Lab
+1. **Re-publish `firestore.rules`** (step 1 again). It adds review approvals, the "reviews written" marker, certification badges and certification requests. Test each once after publishing (the rules were not run against the emulator).
+2. **Certifications are awarded by staff.** When a member reaches a milestone, their profile page files a request automatically (`certRequests/{uid}_{certId}`). Admins review it in **admin.html → Certifications**: the page re-reads the member's live numbers, and Approve only unlocks when the criteria are met. Criteria live in `badges.js` (`CERTS`):
+   - Certified Reviewer: 10 approvals on your reviews, across at least 3 different reviews.
+   - Certified Tech Guide: 15 replies marked helpful.
+3. **Levels** are computed in the browser from numbers the rules protect (see `badges.js`, `XP`): 25 XP per helpful reply, 10 per review written, 8 per review approval, 5 per topic started (first 20), 100 per certification. Level N needs 25 x (N-1)^2 XP.
+4. **Old reviews** only count towards "reviews written" after they are edited or saved again (the marker is written with the review). Approvals count from the moment this update is live.
+5. **Value Lab** (`simulator.html`) needs no setup. Its numbers come from `valuation.js` (depreciation rate, deductions, repair-cost ranges in `troubleshoot.js`). Tune them there; they are planning figures, not real listings.
+6. **Device Explorer guides** now come from `troubleshoot.js` (one guide per issue, with brand notes). To add an issue: add an entry there (a `topic` block for a new one) and it appears in the explorer, the checklist and the Value Lab links automatically.
+
+### Files added or changed in this update
+- New: `badges.css`, `troubleshoot.js`, `troubleshoot.css`, `valuation.js`, `simulator.html`, `simulator.js`, `simulator.css`
+- Rewritten: `badges.js` (tracks, XP, levels, certifications, medals), `profile.js` (now the real profile page; `profile.html` just mounts it)
+- Changed: `reviews.js` (approve button, reviewed marker), `admin.js` / `admin.css` (Certifications tab), `planner.js` (issue guides), `explore.html` (new categories), `content`-style topics are merged in from `troubleshoot.js`, `firestore.rules`, `forum.js` / `forum.css`, `tracker.css`, `ai-helper.js` (Value Lab profile), `index.html` (teaser), nav and footer on every page.
+
+### Known limits of this update
+- Deleting a review in admin.html does not remove the approval credits it earned.
+- Level and badge numbers read up to 200 documents per list and show "200+" beyond that.
+- Certification requests cannot check the criteria themselves (Firestore rules cannot count documents); staff verify them in the admin tab.
+
 ## Known limits
 - Restricting a member blocks writes only. Truly disabling an account in Firebase Auth needs the Admin SDK (Cloud Functions), which would need the Blaze plan.
 - Statistics read up to 500 documents per list (a "+" shows when capped). Fine for a prototype; use aggregated counters if it grows.

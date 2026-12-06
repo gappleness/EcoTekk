@@ -17,6 +17,7 @@
     'page-ewaste': { name: 'Drop-off Finder (e-waste collection points)', listing: true, chips: ['What can I put in a mall e-waste bin?', 'How do I prepare an old phone for recycling?', 'My battery is swollen. Is it safe to carry?'] },
     'page-locator': { name: 'Repair & recycle chooser (the page where people decide between repair and recycling)', chips: ['Should I repair or recycle my old phone?', 'How do I know if a device is worth fixing?', 'What can I reuse instead of recycling?'] },
     'page-explore': { name: 'Device Explorer (step-by-step checks by device and problem)', chips: ['My phone won’t charge. What should I try first?', 'When should I stop and see a professional?', 'Is my device worth repairing?'] },
+    'page-sim': { name: 'Value Lab (estimating what a used phone is worth and whether to repair it first)', chips: ['Is it worth fixing a cracked screen before selling?', 'How do I sell my phone safely?', 'Can I sell a phone with a swollen battery?'] },
     'page-forum': { name: 'Community forum', chips: ['How do I write a good question for the forum?', 'What should I include when asking for repair help?'] },
     'page-profile': { name: 'My space (profile and activity)', chips: ['What can I do on EcoTekk?', 'How do I find a repair shop or drop-off?'] },
     'page-checklist': { name: 'Preparation checklist', chips: ['How do I wipe a phone before handing it over?', 'What should I back up first?', 'Do I need to remove the SIM and memory card?'] },

@@ -25,9 +25,6 @@
 .forum-pill { flex: none; padding: 3px 10px; border-radius: 999px; font: 700 11px var(--font-display); }
 .forum-pill.solved { background: var(--brand-soft); color: var(--brand-ink); border: 1px solid var(--brand); }
 [data-theme="dark"] .forum-pill.solved { color: #7be59a; }
-.badge-chip { padding: 2px 9px; border-radius: 999px; background: #fff4d6; color: #7a5300; border: 1px solid #e8c25a; font: 700 11px var(--font-display); }
-[data-theme="dark"] .badge-chip { background: #3a2f10; color: #f3d484; border-color: #6b5518; }
-.badge-chip[hidden] { display: none; }
 
 .forum-msg { padding: 28px 0; color: var(--muted); text-align: center; }
 .forum-gate { margin-top: 18px; padding: 18px 20px; border: 1px dashed var(--line-strong); border-radius: 16px; background: var(--mist); display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; }

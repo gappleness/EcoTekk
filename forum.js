@@ -12,7 +12,7 @@
   var params = new URLSearchParams(location.search);
 
   var DEVICES = ['Phone', 'Laptop / computer', 'Tablet', 'Smartwatch', 'TV / monitor', 'Printer', 'Router', 'Game console', 'Camera', 'Audio device', 'Cables / chargers', 'Batteries', 'Other'];
-  var CATEGORIES = [['power', 'Power / won’t turn on'], ['screen', 'Screen / display'], ['software', 'Software / system'], ['performance', 'Slow device'], ['connectivity', 'Connectivity'], ['charging', 'Charging / battery'], ['reuse', 'Reuse / end of life'], ['accessories', 'Cables / accessories'], ['other', 'Something else']];
+  var CATEGORIES = [['power', 'Power / won’t turn on'], ['screen', 'Screen / display'], ['software', 'Software / system'], ['performance', 'Slow device'], ['connectivity', 'Connectivity'], ['charging', 'Charging / battery'], ['damage', 'Physical / liquid damage'], ['hardware', 'Camera, sound & buttons'], ['reuse', 'Reuse / end of life'], ['accessories', 'Cables / accessories'], ['other', 'Something else']];
   var CAT_LABEL = {}; CATEGORIES.forEach(function (c) { CAT_LABEL[c[0]] = c[1]; });
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }

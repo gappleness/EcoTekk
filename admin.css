@@ -51,3 +51,8 @@
 .admin-meta { color: var(--muted); font-size: 12px; }
 .admin-panel .et-input { max-width: 340px; }
 @media (max-width: 760px) { .admin-wrap { width: calc(100% - 30px); } .admin-two { grid-template-columns: 1fr; } .admin-bar { grid-template-columns: 90px 1fr auto; } }
+
+.admin-cert-live { margin: 8px 0; }
+.admin-cert-line { margin: 2px 0; font-size: 13px; font-weight: 700; }
+.admin-cert-line.ok { color: var(--brand-deep); }
+.admin-cert-line.no { color: var(--danger); }

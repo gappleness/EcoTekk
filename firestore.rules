@@ -102,6 +102,12 @@ service cloud.firestore {
     function wentHere(placeId) {
       return exists(/databases/$(database)/documents/issueReports/$(placeId)/reporters/$(request.auth.uid));
     }
+    function approvalDoc(placeId, authorUid) {
+      return /databases/$(database)/documents/placeRatings/$(placeId)/reviews/$(authorUid)/approvals/$(request.auth.uid);
+    }
+    function approvalCredit(authorUid, placeId, voterUid) {
+      return /databases/$(database)/documents/userStats/$(authorUid)/approvals/$(placeId + '__' + voterUid);
+    }
     function myReview(placeId) {
       return /databases/$(database)/documents/placeRatings/$(placeId)/reviews/$(request.auth.uid);
     }
@@ -152,7 +158,35 @@ service cloud.firestore {
           && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.updatedAt == request.time;
+        // Approving someone else's review: a member (never the author) moves the review's `approvals` counter by exactly
+        // +1 / -1, in the same batch that creates / deletes their approval marker and the author's credit.
+        allow update: if canWrite() && request.auth.uid != uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvals'])
+          && request.resource.data.approvals is int
+          && (
+            (request.resource.data.approvals == resource.data.get('approvals', 0) + 1
+              && !exists(approvalDoc(placeId, uid))
+              && existsAfter(approvalDoc(placeId, uid)))
+            ||
+            (resource.data.get('approvals', 0) >= 1
+              && request.resource.data.approvals == resource.data.get('approvals', 0) - 1
+              && exists(approvalDoc(placeId, uid))
+              && !existsAfter(approvalDoc(placeId, uid)))
+          );
         allow delete: if isAdmin();
+
+        // One marker per approving member: placeRatings/{placeId}/reviews/{authorUid}/approvals/{voterUid}
+        match /approvals/{voterUid} {
+          allow get: if signedIn() && request.auth.uid == voterUid;
+          allow list: if false;
+          allow create: if canWrite() && request.auth.uid == voterUid && voterUid != uid
+            && request.resource.data.keys().hasOnly(['createdAt'])
+            && request.resource.data.createdAt == request.time
+            && existsAfter(approvalCredit(uid, placeId, voterUid));
+          allow update: if false;
+          allow delete: if canWrite() && request.auth.uid == voterUid
+            && !existsAfter(approvalCredit(uid, placeId, voterUid));
+        }
       }
     }
     // Lets admin.html list recent reviews across all places (collection-group query).
@@ -239,6 +273,91 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)/replies/$(request.resource.data.replyId)).data.helpful == true;
       allow update: if false;
       allow delete: if isAdmin();
+    }
+
+    /* ---------- review approvals (credits) ----------
+       userStats/{authorUid}/approvals/{placeId}__{voterUid}: "this member approved your review of that place".
+       Written by the VOTER in the same batch as the approval marker and the review's counter, never for their own
+       review. Counting them gives "n people approved your reviews" (profile XP + the Certified Reviewer track). */
+    match /userStats/{uid}/approvals/{creditId} {
+      allow read: if true;
+      allow create: if canWrite() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['placeId','voterUid','createdAt'])
+        && request.resource.data.voterUid == request.auth.uid
+        && safeId(request.resource.data.placeId)
+        && creditId == request.resource.data.placeId + '__' + request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/placeRatings/$(request.resource.data.placeId)/reviews/$(uid))
+        && existsAfter(/databases/$(database)/documents/placeRatings/$(request.resource.data.placeId)/reviews/$(uid)/approvals/$(request.auth.uid));
+      allow update: if false;
+      // The voter can take their approval back (the marker is deleted in the same batch); admins can clean up.
+      allow delete: if (canWrite() && creditId.matches('.*__' + request.auth.uid)
+          && !existsAfter(/databases/$(database)/documents/placeRatings/$(resource.data.placeId)/reviews/$(uid)/approvals/$(request.auth.uid)))
+        || isAdmin();
+    }
+
+    /* ---------- "reviews written" marker ----------
+       userStats/{uid}/reviewed/{placeId}: written by the reviewer together with their review (profile XP). */
+    match /userStats/{uid}/reviewed/{placeId} {
+      allow read: if true;
+      allow create: if canWrite() && request.auth.uid == uid && safeId(placeId)
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/placeRatings/$(placeId)/reviews/$(uid));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- certification badges ----------
+       userStats/{uid}/certs/{certId} is the badge itself. Only staff can create or remove it, never for themselves,
+       and only by approving a pending request in the same batch. Anyone can read it (badges show next to names). */
+    function certIdOk(id) { return id in ['reviewer', 'helper']; }
+    match /userStats/{uid}/certs/{certId} {
+      allow read: if true;
+      allow create: if isAdmin() && uid != request.auth.uid && certIdOk(certId)
+        && request.resource.data.keys().hasOnly(['certId','by','createdAt'])
+        && request.resource.data.certId == certId
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/certRequests/$(uid + '_' + certId)).data.status == 'pending'
+        && getAfter(/databases/$(database)/documents/certRequests/$(uid + '_' + certId)).data.status == 'approved';
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /* certRequests/{uid}_{certId}: the automatic "please review me" request a member's profile sends once they pass the
+       milestone. Staff approve or decline from admin.html > Certifications. A member can read their own request and
+       ask again after a decline; they can never approve themselves. */
+    match /certRequests/{reqId} {
+      allow get: if signedIn() && reqId.matches(request.auth.uid + '_.*') || isAdmin();
+      allow list: if isAdmin();
+      allow create: if canWrite()
+        && request.resource.data.keys().hasOnly(['uid','name','certId','status','snapshot','createdAt','updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && certIdOk(request.resource.data.certId)
+        && reqId == request.auth.uid + '_' + request.resource.data.certId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.snapshot is map
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && !exists(/databases/$(database)/documents/userStats/$(request.auth.uid)/certs/$(request.resource.data.certId));
+      // Member: ask for another look after a decline (status declined -> pending, fresh snapshot).
+      allow update: if canWrite() && resource.data.uid == request.auth.uid
+        && resource.data.status == 'declined'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','snapshot','updatedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.snapshot is map
+        && request.resource.data.updatedAt == request.time;
+      // Staff: decide (never on their own request).
+      allow update: if isAdmin() && resource.data.uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','decidedBy','decidedAt','updatedAt'])
+        && request.resource.data.status in ['approved','declined','revoked']
+        && request.resource.data.decidedBy == request.auth.uid
+        && request.resource.data.decidedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200));
+      allow delete: if false;
     }
 
     match /{document=**} { allow read, write: if false; }
