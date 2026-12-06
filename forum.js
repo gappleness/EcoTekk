@@ -16,6 +16,7 @@
   var CAT_LABEL = {}; CATEGORIES.forEach(function (c) { CAT_LABEL[c[0]] = c[1]; });
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function memberName(name, uid) { return window.EcoProfileStyle ? EcoProfileStyle.memberLink(name || 'Member', uid) : el('span', '', name || 'Member'); }
   function when(ts) { return ts && ts.toDate ? ts.toDate().toLocaleDateString('en-PH', { dateStyle: 'medium' }) : 'just now'; }
   function field(label, control, id) { var w = el('div', 'forum-field'); var l = el('label', '', label); l.setAttribute('for', id); control.id = id; w.append(l, control); return w; }
   function select(options, blank) {
@@ -62,14 +63,15 @@
       });
       if (!shown.length) { listEl.append(el('p', 'forum-msg', posts.length ? 'No topics match those filters.' : 'No topics yet. Start the first one.')); return; }
       shown.forEach(function (p) {
-        var d = p.data, a = el('a', 'forum-post'); a.href = 'forum.html?post=' + encodeURIComponent(p.id);
+        var d = p.data, a = el('article', 'forum-post');
         var top = el('div', 'forum-post-top');
-        top.append(el('h2', '', d.title));
+        var topicTitle = el('h2'); var topicLink = el('a', 'forum-topic-link', d.title); topicLink.href = 'forum.html?post=' + encodeURIComponent(p.id); topicTitle.append(topicLink);
+        top.append(topicTitle);
         if (d.solved) top.append(el('span', 'forum-pill solved', '✓ Solved'));
         var tags = el('div', 'forum-tags');
         if (d.device) tags.append(el('span', 'forum-tag', d.device));
         if (d.category) tags.append(el('span', 'forum-tag', CAT_LABEL[d.category] || d.category));
-        var by = el('div', 'forum-by'); by.append(el('span', '', d.authorName || 'Member'), el('span', 'forum-dot', '·'), el('span', '', when(d.createdAt)));
+        var by = el('div', 'forum-by'); by.append(memberName(d.authorName, d.authorUid), el('span', 'forum-dot', '·'), el('span', '', when(d.createdAt)));
         by.append(window.EcoBadges ? EcoBadges.chip(d.authorUid) : document.createTextNode(''));
         a.append(top, el('p', 'forum-snippet', (d.body || '').slice(0, 160) + ((d.body || '').length > 160 ? '…' : '')), tags, by);
         listEl.append(a);
@@ -135,7 +137,7 @@
       var tags = el('div', 'forum-tags');
       if (post.device) tags.append(el('span', 'forum-tag', post.device));
       if (post.category) tags.append(el('span', 'forum-tag', CAT_LABEL[post.category] || post.category));
-      var by = el('div', 'forum-by'); by.append(el('span', '', post.authorName || 'Member'), el('span', 'forum-dot', '·'), el('span', '', when(post.createdAt)));
+      var by = el('div', 'forum-by'); by.append(memberName(post.authorName, post.authorUid), el('span', 'forum-dot', '·'), el('span', '', when(post.createdAt)));
       by.append(EcoBadges.chip(post.authorUid));
       card.append(top, tags, by, el('p', 'forum-body', post.body));
       var tools = el('div', 'forum-actions');
@@ -162,7 +164,7 @@
       box.append(el('h3', 'forum-replies-title', replies.length + (replies.length === 1 ? ' reply' : ' replies')));
       replies.forEach(function (r) {
         var d = r.data, item = el('div', 'forum-reply' + (d.helpful ? ' is-helpful' : ''));
-        var rb = el('div', 'forum-by'); rb.append(el('strong', '', d.authorName || 'Member'), el('span', 'forum-dot', '·'), el('span', '', when(d.createdAt)), EcoBadges.chip(d.authorUid));
+        var rb = el('div', 'forum-by'); rb.append(memberName(d.authorName, d.authorUid), el('span', 'forum-dot', '·'), el('span', '', when(d.createdAt)), EcoBadges.chip(d.authorUid));
         if (d.helpful) rb.append(el('span', 'forum-pill solved', '✓ Marked helpful'));
         item.append(rb, el('p', 'forum-body', d.body));
         var ra = el('div', 'forum-actions');

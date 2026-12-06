@@ -161,6 +161,101 @@
     return panel;
   }
 
+
+  /* ------------------------------ badge-unlocked profile cosmetics ------------------------------ */
+  function customizationPanel(user, stats) {
+    var panel = node('section', 'p-panel p-wide pf-customizer');
+    panel.setAttribute('aria-label', 'Profile customization');
+    var head = node('div', 'pf-customizer-head');
+    var intro = node('div');
+    intro.append(node('div', 'p-eyebrow', 'MAKE IT YOURS'), node('h3', '', 'Profile customization'), node('p', 'p-muted', 'Choose your banner, avatar frame, border and name animation. Special styles are unlocked by staff-verified badges and appear on your public member profile and community posts.'));
+    head.append(intro); panel.append(head);
+
+    var draft = Object.assign({}, EcoProfileStyle.DEFAULTS);
+    var preview = node('div', 'eco-profile-preview');
+    var previewAvatar = node('div', 'p-avatar', (user.name || 'E').trim().slice(0, 1).toUpperCase());
+    previewAvatar.setAttribute('aria-hidden', 'true');
+    var previewCopy = node('div', 'eco-preview-copy');
+    var previewName = node('strong', 'eco-preview-name', user.name || 'EcoTekk member');
+    previewCopy.append(previewName, node('span', '', 'This is how your profile header will look.'));
+    preview.append(previewAvatar, previewCopy); panel.append(preview);
+
+    var controls = node('div', 'eco-style-controls');
+    var groupLabels = { banner: 'Profile banner', frame: 'Avatar frame', border: 'Profile border', nameEffect: 'Name animation' };
+    var buttons = {};
+    function updatePreview() {
+      EcoProfileStyle.apply(preview, draft);
+      previewName.classList.remove('eco-name-effect-none', 'eco-name-effect-reviewer', 'eco-name-effect-tech-guide');
+      previewName.classList.add('eco-name-effect-' + draft.nameEffect);
+      Object.keys(buttons).forEach(function (key) {
+        buttons[key].forEach(function (entry) {
+          entry.button.setAttribute('aria-pressed', entry.option.id === draft[key] ? 'true' : 'false');
+        });
+      });
+    }
+    Object.keys(EcoProfileStyle.CATALOGUE).forEach(function (key) {
+      var group = node('section', 'eco-style-group');
+      group.append(node('h4', '', groupLabels[key]));
+      var choices = node('div', 'eco-style-options'); buttons[key] = [];
+      EcoProfileStyle.CATALOGUE[key].forEach(function (option) {
+        var available = EcoProfileStyle.unlocked(option, stats);
+        var b = node('button', 'eco-style-option', ''); b.type = 'button'; b.disabled = !available;
+        var title = node('strong', '', option.label), detail = node('small', '', option.detail);
+        b.append(title, detail);
+        if (option.badge) b.append(node('span', 'eco-unlock', (available ? '✓ Unlocked · ' : '🔒 Earn · ') + option.badgeName));
+        b.addEventListener('click', function () {
+          if (!available) return;
+          draft[key] = option.id;
+          updatePreview();
+        });
+        buttons[key].push({ button: b, option: option });
+        choices.append(b);
+      });
+      group.append(choices); controls.append(group);
+    });
+    panel.append(controls);
+
+    var actions = node('div', 'eco-custom-actions');
+    var save = node('button', 'p-action', 'Save profile style'); save.type = 'button';
+    var reset = node('button', 'p-action secondary', 'Reset preview'); reset.type = 'button';
+    var share = node('button', 'p-action secondary', 'Copy public profile link'); share.type = 'button';
+    var status = node('p', 'eco-custom-status'); status.setAttribute('role', 'status');
+    reset.addEventListener('click', function () { draft = Object.assign({}, EcoProfileStyle.DEFAULTS); updatePreview(); status.textContent = 'Preview reset. Save to apply the default style.'; status.classList.remove('is-error'); });
+    save.addEventListener('click', function () {
+      save.disabled = true; status.textContent = 'Saving your profile style…'; status.classList.remove('is-error');
+      var currentName = nameForStyle && nameForStyle.textContent ? nameForStyle.textContent : user.name;
+      EcoProfileStyle.save(user.uid, currentName, draft, stats).then(function () {
+        EcoProfileStyle.apply(heroForStyle, draft);
+        EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect);
+        status.textContent = 'Saved! Your public profile and community name now use this style.';
+      }).catch(function (error) {
+        status.textContent = error && error.message ? error.message : 'Could not save your profile style. Please try again.';
+        status.classList.add('is-error');
+      }).finally(function () { save.disabled = false; });
+    });
+    share.addEventListener('click', function () {
+      var url = new URL('member.html?uid=' + encodeURIComponent(user.uid), location.href).href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { status.textContent = 'Public profile link copied.'; status.classList.remove('is-error'); }).catch(function () { status.textContent = url; });
+      } else { status.textContent = url; }
+    });
+    actions.append(save, reset, share, status); panel.append(actions);
+
+    // The preview can be customized before saving; the live header only changes after Firestore confirms the save.
+    updatePreview();
+    var heroForStyle = null, nameForStyle = null;
+    // The live elements are assigned by mount() after it creates this panel.
+    panel._setLiveTargets = function (hero, displayName) { heroForStyle = hero; nameForStyle = displayName; if (displayName) previewName.textContent = displayName.textContent || user.name; };
+    panel._setDisplayName = function (displayName) { previewName.textContent = displayName || user.name; previewAvatar.textContent = (displayName || user.name || 'E').trim().slice(0, 1).toUpperCase(); };
+    EcoProfileStyle.load(user.uid, true).then(function (profile) {
+      draft = Object.assign({}, profile.settings);
+      updatePreview();
+      if (heroForStyle) { EcoProfileStyle.apply(heroForStyle, draft); EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); }
+      status.textContent = 'Pick from the styles you have unlocked, then save your changes.';
+    }).catch(function () { status.textContent = 'Could not load saved styles. You can still preview the defaults and try again.'; status.classList.add('is-error'); });
+    return panel;
+  }
+
   /* ------------------------------ mount ------------------------------ */
   function mount(root, opts) {
     opts = opts || {};
@@ -205,6 +300,7 @@
       var idBox = node('div', 'pf-id'); idBox.append(rg.el, who);
       var show = node('div', 'pf-show'); show.append(node('p', 'pf-empty', 'Loading your badges…'));
       hero.append(idBox, show);
+      var customizationHost = node('div');
 
       var twoHost = node('div', 'pf-two'), shelfHost = node('div');
       twoHost.append(node('section', 'p-panel', 'Loading…'));
@@ -226,11 +322,16 @@
       signout.addEventListener('click', async function () { signout.disabled = true; signout.textContent = 'Logging out…'; try { await EcotekkAuth.logout(); location.href = 'index.html'; } catch (e) { signout.disabled = false; signout.textContent = 'Log out'; cloud.textContent = 'Logout failed: ' + (e.message || 'Please retry'); } });
       right.append(signout); grid.append(left, right);
 
-      var shell = [hero, toast, twoHost, shelfHost, grid, activityPanel(u.uid)];
+      var shell = [hero, customizationHost, toast, twoHost, shelfHost, grid, activityPanel(u.uid)];
       if (opts.embedded) root.replaceChildren.apply(root, shell); else root.replaceChildren.apply(root, [title, heading, intro].concat(shell));
 
       EcotekkAuth.isAdmin().then(function (yes) { if (!yes) return; if (!opts.embedded) actions.append(link('Admin dashboard →', 'admin.html', true)); pills.append(node('span', 'p-pill', 'Admin')); });
-      try { EcotekkAuth.watchProfile(function (p) { cloud.textContent = p ? 'Connected' : 'Profile not available yet'; if (p && typeof p.name === 'string' && p.name.trim()) { name.textContent = p.name; nameValue.textContent = p.name; avatar.textContent = p.name.trim().slice(0, 1).toUpperCase(); } if (p && p.createdAt && typeof p.createdAt.toDate === 'function') since.textContent = p.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'long' }); }); } catch (e) { cloud.textContent = 'Unable to load profile'; }
+      try { EcotekkAuth.watchProfile(function (p) { cloud.textContent = p ? 'Connected' : 'Profile not available yet'; if (p && typeof p.name === 'string' && p.name.trim()) { name.textContent = p.name; nameValue.textContent = p.name; avatar.textContent = p.name.trim().slice(0, 1).toUpperCase(); EcoProfileStyle.decorateName(name, u.uid); if (customPanel && customPanel._setDisplayName) customPanel._setDisplayName(p.name); } if (p && p.createdAt && typeof p.createdAt.toDate === 'function') since.textContent = p.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'long' }); }); } catch (e) { cloud.textContent = 'Unable to load profile'; }
+      var customPanel = null;
+      function buildCustomization(currentStats) {
+        customPanel = customizationPanel(u, currentStats); customPanel._setLiveTargets(hero, name); customizationHost.replaceChildren(customPanel);
+      }
+      if (EcotekkAuth.ensurePublicProfile) EcotekkAuth.ensurePublicProfile().catch(function () { /* The profile can still be viewed; saving may need the published rules. */ });
 
       /* ---- stats-driven parts ---- */
       function celebrate(items, kind) {
@@ -263,6 +364,7 @@
       }
 
       EcoBadges.stats(u.uid, { fresh: true }).then(function (s) {
+        buildCustomization(s);
         paint(s, null);
         return EcoBadges.ensureCertRequests(u, s).then(function (states) {
           paint(s, states);

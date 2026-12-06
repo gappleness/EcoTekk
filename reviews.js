@@ -179,7 +179,7 @@
         shown++;
         var item = el('div', 'rate-comment');
         var top = el('div', 'rate-comment-top');
-        top.append(el('span', 'rate-comment-stars', stars(r.rating)), el('strong', '', r.name || 'Member'));
+        top.append(el('span', 'rate-comment-stars', stars(r.rating)), global.EcoProfileStyle ? EcoProfileStyle.memberLink(r.name || 'Member', authorUid) : el('strong', '', r.name || 'Member'));
         if (global.EcoBadges) top.append(EcoBadges.chip(authorUid, { only: 'certs' }));
         if (r.createdAt && r.createdAt.toDate) top.append(el('span', 'rate-comment-date', r.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'medium' })));
         item.append(top, el('p', '', r.comment));

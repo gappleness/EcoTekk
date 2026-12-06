@@ -35,7 +35,8 @@ A `.gitignore` now blocks service-account files, `.env`, private keys and toolin
 - `admin.html`, `admin.js`, `admin.css`: Overview stats, Members (restrict / admin role), Reviews, Community, Resolved.
 - `resolve.js`: "Did this fix it?" card on `explore.html`, feeding the admin resolved statistics.
 - `forum.html`, `forum.js`, `forum.css`: community forum.
-- `badges.js`, `profile.html`: "Helped n people" badges.
+- `badges.js`, `profile.html`: earned badges, level progression and the member profile dashboard.
+- `publicProfiles/{uid}`, `member.html`: public member profile cards with badge-unlocked banners, avatar frames, borders and animated names.
 - `community-tally.js` is an old unused file (tracker.js has its own tally). It still describes the old guest behaviour; safe to delete.
 
 ## 6. New in this update: badges, levels, certifications, Value Lab
@@ -48,10 +49,16 @@ A `.gitignore` now blocks service-account files, `.env`, private keys and toolin
 5. **Value Lab** (`simulator.html`) needs no setup. Its numbers come from `valuation.js` (depreciation rate, deductions, repair-cost ranges in `troubleshoot.js`). Tune them there; they are planning figures, not real listings.
 6. **Device Explorer guides** now come from `troubleshoot.js` (one guide per issue, with brand notes). To add an issue: add an entry there (a `topic` block for a new one) and it appears in the explorer, the checklist and the Value Lab links automatically.
 
+## 7. Public profile customization
+1. Re-publish the complete `firestore.rules` file from this project. The new `publicProfiles/{uid}` rule exposes only the member's public display name and cosmetic selections; it does not expose the private `profiles/{uid}` email document.
+2. Existing members get a default public profile the next time they sign in after this update. New members get one during account setup.
+3. On **My Space**, members can preview and save their profile banner, avatar frame, border and name animation. Default styles are available to everyone. The gold styles require **Certified Reviewer**; the teal styles require **Certified Tech Guide**. Those certifications remain staff-awarded, and Firestore checks the matching certification document before accepting a locked style.
+4. Names in the community forum and review comments link to `member.html`, which shows the public profile and badge showcase. The **Copy public profile link** action on My Space can be used to share it.
+
 ### Files added or changed in this update
-- New: `badges.css`, `troubleshoot.js`, `troubleshoot.css`, `valuation.js`, `simulator.html`, `simulator.js`, `simulator.css`
-- Rewritten: `badges.js` (tracks, XP, levels, certifications, medals), `profile.js` (now the real profile page; `profile.html` just mounts it)
-- Changed: `reviews.js` (approve button, reviewed marker), `admin.js` / `admin.css` (Certifications tab), `planner.js` (issue guides), `explore.html` (new categories), `content`-style topics are merged in from `troubleshoot.js`, `firestore.rules`, `forum.js` / `forum.css`, `tracker.css`, `ai-helper.js` (Value Lab profile), `index.html` (teaser), nav and footer on every page.
+- New: `member.html`, `member.js`, `profile-customization.js`, `profile-customization.css` (public member pages and badge-unlocked profile cosmetics), plus `badges.css`, `troubleshoot.js`, `troubleshoot.css`, `valuation.js`, `simulator.html`, `simulator.js`, `simulator.css`
+- Rewritten: `badges.js` (tracks, XP, levels, certifications, medals), `profile.js` (profile dashboard and customization editor), `auth.js` (creates public profile records on sign-in)
+- Changed: `reviews.js`, `forum.js` and `forum.css` (member-name profile links and cosmetic effects), `firestore.rules` (public profile reads and certificate-validated cosmetic writes), existing HTML pages where the new styles/scripts are loaded, plus the existing admin, planner, explorer and Value Lab files listed in the earlier sections.
 
 ### Known limits of this update
 - Deleting a review in admin.html does not remove the approval credits it earned.
