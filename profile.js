@@ -425,7 +425,8 @@
       var idBox = node('div', 'pf-id'); idBox.append(rg.el, who);
       var show = node('div', 'pf-show'); show.append(node('p', 'pf-empty', 'Loading your badges…'));
       hero.append(idBox, show);
-      var customizationHost = node('div');
+      var profileActions = node('div', 'p-actions pf-profile-actions');
+      profileActions.append(link('Edit Profile →', 'edit-profile.html'));
 
       var twoHost = node('div', 'pf-two'), shelfHost = node('div');
       twoHost.append(node('section', 'p-panel', 'Loading…'));
@@ -447,16 +448,21 @@
       signout.addEventListener('click', async function () { signout.disabled = true; signout.textContent = 'Logging out…'; try { await EcotekkAuth.logout(); location.href = 'index.html'; } catch (e) { signout.disabled = false; signout.textContent = 'Log out'; cloud.textContent = 'Logout failed: ' + (e.message || 'Please retry'); } });
       right.append(signout); grid.append(left, right);
 
-      var shell = [hero, customizationHost, toast, twoHost, shelfHost, grid, activityPanel(u.uid)];
+      var shell = [hero, profileActions, toast, twoHost, shelfHost, grid, activityPanel(u.uid)];
       if (opts.embedded) root.replaceChildren.apply(root, shell); else root.replaceChildren.apply(root, [title, heading, intro].concat(shell));
 
       EcotekkAuth.isAdmin().then(function (yes) { if (!yes) return; if (!opts.embedded) actions.append(link('Admin dashboard →', 'admin.html', true)); pills.append(node('span', 'p-pill', 'Admin')); });
-      try { EcotekkAuth.watchProfile(function (p) { cloud.textContent = p ? 'Connected' : 'Profile not available yet'; if (p && typeof p.name === 'string' && p.name.trim()) { name.textContent = p.name; nameValue.textContent = p.name; avatar.textContent = p.name.trim().slice(0, 1).toUpperCase(); EcoProfileStyle.decorateName(name, u.uid); if (customPanel && customPanel._setDisplayName) customPanel._setDisplayName(p.name); } if (p && p.createdAt && typeof p.createdAt.toDate === 'function') since.textContent = p.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'long' }); }); } catch (e) { cloud.textContent = 'Unable to load profile'; }
-      var customPanel = null;
-      function buildCustomization(currentStats) {
-        customPanel = customizationPanel(u, currentStats); customPanel._setLiveTargets(hero, name); customizationHost.replaceChildren(customPanel);
+      try { EcotekkAuth.watchProfile(function (p) { cloud.textContent = p ? 'Connected' : 'Profile not available yet'; if (p && typeof p.name === 'string' && p.name.trim()) { name.textContent = p.name; nameValue.textContent = p.name; avatar.textContent = p.name.trim().slice(0, 1).toUpperCase(); EcoProfileStyle.decorateName(name, u.uid); } if (p && p.createdAt && typeof p.createdAt.toDate === 'function') since.textContent = p.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'long' }); }); } catch (e) { cloud.textContent = 'Unable to load profile'; }
+      if (EcotekkAuth.ensurePublicProfile) {
+        EcotekkAuth.ensurePublicProfile().then(function () {
+          return EcoProfileStyle.load(u.uid, true);
+        }).then(function (savedProfile) {
+          // My Space displays the saved look, but editing remains on edit-profile.html.
+          EcoProfileStyle.apply(hero, savedProfile.settings);
+          EcoProfileStyle.applyNameEffect(name, savedProfile.settings.nameEffect);
+          EcoProfileStyle.applyNameColor(name, savedProfile.settings.nameColor);
+        }).catch(function () { /* The profile can still be viewed with its default styling. */ });
       }
-      if (EcotekkAuth.ensurePublicProfile) EcotekkAuth.ensurePublicProfile().catch(function () { /* The profile can still be viewed; saving may need the published rules. */ });
 
       /* ---- stats-driven parts ---- */
       function celebrate(items, kind) {
@@ -489,8 +495,6 @@
       }
 
       EcoBadges.stats(u.uid, { fresh: true }).then(function (s) {
-        return EcotekkAuth.isAdmin().then(function (isAdmin) { s.isAdmin = isAdmin; buildCustomization(s); return s; });
-      }).then(function (s) {
         paint(s, null);
         return EcoBadges.ensureCertRequests(u, s).then(function (states) {
           paint(s, states);
@@ -500,5 +504,71 @@
     }).catch(function (e) { root.replaceChildren(node('p', 'p-muted', 'Unable to load account: ' + (e.message || 'Please refresh.'))); });
   }
 
-  window.EcoProfile = { mount: mount };
+  /* ------------------------------ dedicated profile editor ------------------------------ */
+  function mountEditor(root) {
+    EcotekkAuth.ready.then(function () {
+      var u = EcotekkAuth.currentUser();
+      if (!u) {
+        root.replaceChildren(
+          node('div', 'p-eyebrow', 'YOUR ECOTEKK ACCOUNT'),
+          node('h1', 'p-heading', 'Sign in to edit your profile'),
+          node('p', 'p-sub', 'Your profile information stays on My Space. Sign in to customize your public profile appearance.'),
+          link('Log in / Sign up', 'login.html?next=edit-profile.html'),
+          link('Back to My Space', 'profile.html', true)
+        );
+        return;
+      }
+      if (u.isGuest) {
+        root.replaceChildren(
+          node('div', 'p-eyebrow', 'PROFILE EDITOR'),
+          node('h1', 'p-heading', 'Guest profiles cannot be edited'),
+          node('p', 'p-sub', 'Sign in with a member account to save banners, frames, borders and name effects.'),
+          link('Log in / Sign up', 'login.html?next=edit-profile.html'),
+          link('Back to My Space', 'profile.html', true)
+        );
+        return;
+      }
+
+      var eyebrow = node('div', 'p-eyebrow', 'MY ECOTEKK / PROFILE EDITOR');
+      var heading = node('h1', 'p-heading', 'Edit your profile');
+      var intro = node('p', 'p-sub', 'Customize how other members see you. Your account information, badges and activity remain on your Profile page.');
+      var nav = node('div', 'p-actions pf-editor-actions');
+      nav.append(link('← Back to Profile', 'profile.html'));
+      var host = node('div');
+      host.append(node('section', 'p-panel', 'Loading your unlocked styles…'));
+      root.replaceChildren(eyebrow, heading, intro, nav, host);
+
+      Promise.all([
+        EcoBadges.stats(u.uid, { fresh: true }),
+        EcotekkAuth.isAdmin()
+      ]).then(function (result) {
+        var stats = result[0] || {};
+        stats.isAdmin = !!result[1];
+        var editorUser = Object.assign({}, u);
+        var panel = customizationPanel(editorUser, stats);
+        panel._setLiveTargets(null, null);
+        host.replaceChildren(panel);
+        if (EcotekkAuth.watchProfile) {
+          try {
+            EcotekkAuth.watchProfile(function (profile) {
+              if (profile && typeof profile.name === 'string' && profile.name.trim()) {
+                editorUser.name = profile.name.trim();
+                if (panel._setDisplayName) panel._setDisplayName(editorUser.name);
+              }
+            });
+          } catch (e) { /* The style editor can still work without the profile listener. */ }
+        }
+      }).catch(function (error) {
+        host.replaceChildren(
+          node('p', 'p-note', 'Could not load your badges and unlocked styles. Refresh the page and try again.'),
+          node('p', 'p-msg', error && error.message ? error.message : '')
+        );
+      });
+    }).catch(function (error) {
+      root.replaceChildren(node('p', 'p-muted', 'Unable to open the profile editor: ' + (error.message || 'Please refresh.')));
+    });
+  }
+
+  window.EcoProfile = { mount: mount, mountEditor: mountEditor };
+
 })();
