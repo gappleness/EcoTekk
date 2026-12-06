@@ -187,6 +187,8 @@
       EcoProfileStyle.apply(preview, draft);
       previewName.classList.remove('eco-name-effect-none', 'eco-name-effect-reviewer', 'eco-name-effect-tech-guide');
       previewName.classList.add('eco-name-effect-' + draft.nameEffect);
+      previewName.style.color = draft.nameColor;
+      preview.style.setProperty('--eco-accent-color', draft.accentColor);
       Object.keys(buttons).forEach(function (key) {
         buttons[key].forEach(function (entry) {
           entry.button.setAttribute('aria-pressed', entry.option.id === draft[key] ? 'true' : 'false');
@@ -215,18 +217,30 @@
     });
     panel.append(controls);
 
+    var colorGroup = node('section', 'eco-style-group');
+    colorGroup.append(node('h4', '', 'Your colour palette'));
+    var colorRow = node('div', 'eco-color-controls');
+    [['nameColor','Name colour'],['accentColor','Accent / trim colour']].forEach(function (item) {
+      var wrap = node('label', 'eco-color-control'); wrap.append(node('span', '', item[1]));
+      var picker = node('input'); picker.type = 'color'; picker.value = draft[item[0]]; picker.setAttribute('aria-label', item[1]);
+      picker.addEventListener('input', function () { draft[item[0]] = picker.value; updatePreview(); });
+      wrap.append(picker); colorRow.append(wrap);
+      if (!panel._colorPickers) panel._colorPickers = {}; panel._colorPickers[item[0]] = picker;
+    });
+    colorGroup.append(colorRow, node('p', 'p-muted', 'Use the colour wheel to choose any colour. Admin-only luxury themes are marked and require an administrator account.')); panel.append(colorGroup);
+
     var actions = node('div', 'eco-custom-actions');
     var save = node('button', 'p-action', 'Save profile style'); save.type = 'button';
     var reset = node('button', 'p-action secondary', 'Reset preview'); reset.type = 'button';
     var share = node('button', 'p-action secondary', 'Copy public profile link'); share.type = 'button';
     var status = node('p', 'eco-custom-status'); status.setAttribute('role', 'status');
-    reset.addEventListener('click', function () { draft = Object.assign({}, EcoProfileStyle.DEFAULTS); updatePreview(); status.textContent = 'Preview reset. Save to apply the default style.'; status.classList.remove('is-error'); });
+    reset.addEventListener('click', function () { draft = Object.assign({}, EcoProfileStyle.DEFAULTS); if (panel._colorPickers) Object.keys(panel._colorPickers).forEach(function(k){ panel._colorPickers[k].value = draft[k]; }); updatePreview(); status.textContent = 'Preview reset. Save to apply the default style.'; status.classList.remove('is-error'); });
     save.addEventListener('click', function () {
       save.disabled = true; status.textContent = 'Saving your profile style…'; status.classList.remove('is-error');
       var currentName = nameForStyle && nameForStyle.textContent ? nameForStyle.textContent : user.name;
       EcoProfileStyle.save(user.uid, currentName, draft, stats).then(function () {
         EcoProfileStyle.apply(heroForStyle, draft);
-        EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect);
+        EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); nameForStyle.style.color = draft.nameColor;
         status.textContent = 'Saved! Your public profile and community name now use this style.';
       }).catch(function (error) {
         status.textContent = error && error.message ? error.message : 'Could not save your profile style. Please try again.';
@@ -249,8 +263,9 @@
     panel._setDisplayName = function (displayName) { previewName.textContent = displayName || user.name; previewAvatar.textContent = (displayName || user.name || 'E').trim().slice(0, 1).toUpperCase(); };
     EcoProfileStyle.load(user.uid, true).then(function (profile) {
       draft = Object.assign({}, profile.settings);
+      if (panel._colorPickers) Object.keys(panel._colorPickers).forEach(function(k){ panel._colorPickers[k].value = draft[k]; });
       updatePreview();
-      if (heroForStyle) { EcoProfileStyle.apply(heroForStyle, draft); EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); }
+      if (heroForStyle) { EcoProfileStyle.apply(heroForStyle, draft); EcoProfileStyle.applyNameEffect(nameForStyle, draft.nameEffect); nameForStyle.style.color = draft.nameColor; }
       status.textContent = 'Pick from the styles you have unlocked, then save your changes.';
     }).catch(function () { status.textContent = 'Could not load saved styles. You can still preview the defaults and try again.'; status.classList.add('is-error'); });
     return panel;
@@ -364,7 +379,8 @@
       }
 
       EcoBadges.stats(u.uid, { fresh: true }).then(function (s) {
-        buildCustomization(s);
+        return EcotekkAuth.isAdmin().then(function (isAdmin) { s.isAdmin = isAdmin; buildCustomization(s); return s; });
+      }).then(function (s) {
         paint(s, null);
         return EcoBadges.ensureCertRequests(u, s).then(function (states) {
           paint(s, states);

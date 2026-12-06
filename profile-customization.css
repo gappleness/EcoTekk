@@ -101,3 +101,26 @@
 .eco-member-card.eco-banner-tech-guide .eco-member-meta { color: #c8f8e9; }
 .eco-profile-preview.eco-banner-reviewer .eco-preview-copy span { color: #f7e6b2; }
 .eco-profile-preview.eco-banner-tech-guide .eco-preview-copy span { color: #c8f8e9; }
+
+/* Admin-only luxury collections and user-selected colour wheel palette */
+.eco-profile-preview .eco-preview-copy strong { color: var(--eco-name-color, var(--ink)); }
+.eco-banner-admin-royal { background: radial-gradient(ellipse at 82% 15%,rgba(255,220,130,.42),transparent 34%),linear-gradient(115deg,#100d18,#34213e 48%,#8e6829) !important; color:#fff4d4 !important; }
+.eco-banner-admin-obsidian { background: radial-gradient(ellipse at 85% 12%,rgba(225,240,255,.28),transparent 35%),linear-gradient(115deg,#05070b,#202936 55%,#647184) !important; color:#f4f7ff !important; }
+.eco-banner-admin-celestial { background: radial-gradient(ellipse at 80% 10%,rgba(194,164,255,.34),transparent 36%),linear-gradient(115deg,#11102d,#30235d 55%,#176a78) !important; color:#f4efff !important; }
+.eco-border-admin-royal { border:3px double #d9b65d !important; box-shadow:0 0 0 3px rgba(217,182,93,.25),0 16px 42px rgba(112,76,17,.3),inset 0 0 24px rgba(255,220,130,.12) !important; }
+.eco-border-admin-obsidian { border:2px solid #b9c7d8 !important; box-shadow:0 0 0 3px rgba(185,199,216,.18),0 16px 42px rgba(0,0,0,.35),inset 0 0 22px rgba(220,235,255,.1) !important; }
+.eco-border-admin-celestial { border:2px solid #b9a4ff !important; box-shadow:0 0 0 3px rgba(185,164,255,.22),0 0 28px rgba(107,190,255,.22) !important; animation:eco-luxe-border 5s ease-in-out infinite; }
+.eco-frame-admin-royal .p-avatar { border:3px double #e2c16e; box-shadow:0 0 0 5px rgba(226,193,110,.28),0 0 22px rgba(226,193,110,.35); }
+.eco-frame-admin-obsidian .p-avatar { border:3px solid #c5d1df; box-shadow:0 0 0 5px rgba(197,209,223,.2),0 0 20px rgba(197,209,223,.25); }
+.eco-frame-admin-celestial .p-avatar { border:3px solid #b9a4ff; box-shadow:0 0 0 5px rgba(185,164,255,.25),0 0 24px rgba(90,210,255,.35); }
+.eco-name-effect-admin-royal { background:linear-gradient(100deg,#a77b27,#fff0a8,#d3a63d,#fff8d8,#a77b27);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:ecotekk-name-shimmer 3.5s linear infinite; }
+.eco-name-effect-admin-obsidian { background:linear-gradient(100deg,#758397,#fff,#aab8ca,#fff,#758397);background-size:220% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:ecotekk-name-shimmer 4s linear infinite; }
+.eco-name-effect-admin-celestial { background:linear-gradient(100deg,#a58cff,#75e8ed,#fff,#d4a4ff,#a58cff);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:ecotekk-name-shimmer 4s linear infinite; }
+.eco-color-controls { display:flex; flex-wrap:wrap; gap:12px; }
+.eco-color-control { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; color:var(--ink); font-size:12px; font-weight:750; }
+.eco-color-control input[type=color] { width:42px; height:34px; padding:2px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); cursor:pointer; }
+@keyframes eco-luxe-border { 0%,100% { box-shadow:0 0 0 3px rgba(185,164,255,.18),0 0 16px rgba(90,210,255,.18); } 50% { box-shadow:0 0 0 4px rgba(185,164,255,.3),0 0 30px rgba(90,210,255,.4); } }
+@media (prefers-reduced-motion:reduce) { .eco-border-admin-celestial { animation:none; } }
+
+.eco-name-effect-custom-spectrum { background:linear-gradient(100deg,var(--eco-name-color,#16815e),#55d8c0,#9b83ff,#f3bd62,var(--eco-name-color,#16815e));background-size:280% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:ecotekk-name-shimmer 5s linear infinite; }
+.eco-profile-preview,.eco-member-card { box-shadow:0 0 0 1px color-mix(in srgb,var(--eco-accent-color,#c5a04a) 38%,transparent),0 14px 34px color-mix(in srgb,var(--eco-accent-color,#c5a04a) 16%,transparent); }

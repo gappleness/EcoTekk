@@ -4,27 +4,40 @@
 (function (global) {
   'use strict';
 
-  var DEFAULTS = { banner: 'forest', frame: 'plain', border: 'plain', nameEffect: 'none' };
+  var DEFAULTS = { banner: 'forest', frame: 'plain', border: 'plain', nameEffect: 'none', nameColor: '#173e2d', accentColor: '#c5a04a' };
   var CATALOGUE = {
     banner: [
       { id: 'forest', label: 'Forest', detail: 'The classic EcoTekk look.' },
       { id: 'reviewer', label: 'Golden canopy', detail: 'A warm gold-and-forest banner.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
-      { id: 'tech-guide', label: 'Tech guide', detail: 'A cool teal banner with a soft glow.', badge: 'helper', badgeName: 'Certified Tech Guide' }
+      { id: 'tech-guide', label: 'Tech guide', detail: 'A cool teal banner with a soft glow.', badge: 'helper', badgeName: 'Certified Tech Guide' },
+      { id: 'admin-royal', label: 'Royal gold', detail: 'Midnight velvet, gold filigree and a regal glow.', admin: true },
+      { id: 'admin-obsidian', label: 'Obsidian', detail: 'Black crystal with platinum highlights.', admin: true },
+      { id: 'admin-celestial', label: 'Celestial', detail: 'Deep indigo with a celestial shimmer.', admin: true }
     ],
     frame: [
       { id: 'plain', label: 'Clean frame', detail: 'A simple profile avatar.' },
       { id: 'reviewer', label: 'Laurel frame', detail: 'A gold-trimmed avatar frame.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
-      { id: 'tech-guide', label: 'Shield frame', detail: 'A teal double-ring frame.', badge: 'helper', badgeName: 'Certified Tech Guide' }
+      { id: 'tech-guide', label: 'Shield frame', detail: 'A teal double-ring frame.', badge: 'helper', badgeName: 'Certified Tech Guide' },
+      { id: 'admin-royal', label: 'Royal crest', detail: 'Ornate gold avatar surround.', admin: true },
+      { id: 'admin-obsidian', label: 'Obsidian crown', detail: 'Dark crystal and platinum trim.', admin: true },
+      { id: 'admin-celestial', label: 'Astral halo', detail: 'Animated star-like halo.', admin: true }
     ],
     border: [
       { id: 'plain', label: 'Natural edge', detail: 'A subtle profile border.' },
       { id: 'reviewer', label: 'Gold edge', detail: 'A bright gold profile border.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
-      { id: 'tech-guide', label: 'Evergreen edge', detail: 'A vivid green profile border.', badge: 'helper', badgeName: 'Certified Tech Guide' }
+      { id: 'tech-guide', label: 'Evergreen edge', detail: 'A vivid green profile border.', badge: 'helper', badgeName: 'Certified Tech Guide' },
+      { id: 'admin-royal', label: 'Gilded frame', detail: 'Layered gold luxury border.', admin: true },
+      { id: 'admin-obsidian', label: 'Black diamond', detail: 'Obsidian with a platinum edge.', admin: true },
+      { id: 'admin-celestial', label: 'Starlight', detail: 'Iridescent animated border.', admin: true }
     ],
     nameEffect: [
       { id: 'none', label: 'Static name', detail: 'No animation.' },
+      { id: 'custom-spectrum', label: 'Colour flow', detail: 'Animated spectrum using your chosen name colour.', badge: null },
       { id: 'reviewer', label: 'Shimmer', detail: 'A slow gold shine across your name.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
-      { id: 'tech-guide', label: 'Glow pulse', detail: 'A soft green glow around your name.', badge: 'helper', badgeName: 'Certified Tech Guide' }
+      { id: 'tech-guide', label: 'Glow pulse', detail: 'A soft green glow around your name.', badge: 'helper', badgeName: 'Certified Tech Guide' },
+      { id: 'admin-royal', label: 'Royal aura', detail: 'Gold metallic animated lettering.', admin: true },
+      { id: 'admin-obsidian', label: 'Platinum sweep', detail: 'A polished silver light sweep.', admin: true },
+      { id: 'admin-celestial', label: 'Aurora', detail: 'Animated multi-colour gradient.', admin: true }
     ]
   };
   var cache = Object.create(null);
@@ -44,6 +57,7 @@
     source = source || {};
     var result = {};
     Object.keys(DEFAULTS).forEach(function (key) {
+      if (key === 'nameColor' || key === 'accentColor') { result[key] = /^#[0-9a-fA-F]{6}$/.test(source[key] || '') ? source[key] : DEFAULTS[key]; return; }
       var options = CATALOGUE[key].map(function (item) { return item.id; });
       result[key] = options.indexOf(source[key]) !== -1 ? source[key] : DEFAULTS[key];
     });
@@ -62,14 +76,14 @@
     return cache[uid];
   }
   function unlocked(option, stats) {
-    return !option.badge || !!(stats && stats.certs && stats.certs[option.badge]);
+    return option.admin ? !!(stats && stats.isAdmin) : (!option.badge || !!(stats && stats.certs && stats.certs[option.badge]));
   }
   function save(uid, name, settings, stats) {
     var db = database();
     var current = global.EcotekkAuth && EcotekkAuth.currentUser();
     if (!db || !current || current.isGuest || current.uid !== uid) return Promise.reject(new Error('Sign in to customize your own profile.'));
     var selected = clean(settings);
-    for (var key in selected) {
+    for (var key in CATALOGUE) {
       var option = CATALOGUE[key].filter(function (item) { return item.id === selected[key]; })[0];
       if (!unlocked(option, stats)) return Promise.reject(new Error('That style is locked. Earn the required certification badge first.'));
     }
@@ -79,6 +93,8 @@
       frame: selected.frame,
       border: selected.border,
       nameEffect: selected.nameEffect,
+      nameColor: selected.nameColor,
+      accentColor: selected.accentColor,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
     return db.collection('publicProfiles').doc(uid).set(data, { merge: true }).then(function () {
@@ -94,16 +110,18 @@
     target.classList.add('eco-banner-' + selected.banner);
     target.classList.add('eco-frame-' + selected.frame);
     target.classList.add('eco-border-' + selected.border);
+    target.style.setProperty('--eco-name-color', selected.nameColor);
+    target.style.setProperty('--eco-accent-color', selected.accentColor);
   }
   function applyNameEffect(element, effect) {
     if (!element) return;
-    element.classList.remove('eco-name-effect-none', 'eco-name-effect-reviewer', 'eco-name-effect-tech-guide');
-    var safeEffect = ['none','reviewer','tech-guide'].indexOf(effect) !== -1 ? effect : 'none';
+    element.classList.remove('eco-name-effect-none', 'eco-name-effect-custom-spectrum', 'eco-name-effect-reviewer', 'eco-name-effect-tech-guide', 'eco-name-effect-admin-royal', 'eco-name-effect-admin-obsidian', 'eco-name-effect-admin-celestial');
+    var safeEffect = ['none','custom-spectrum','reviewer','tech-guide','admin-royal','admin-obsidian','admin-celestial'].indexOf(effect) !== -1 ? effect : 'none';
     element.classList.add('eco-name-effect-' + safeEffect);
   }
   function decorateName(element, uid) {
     if (!element || !uid) return;
-    load(uid).then(function (profile) { applyNameEffect(element, profile.settings.nameEffect); })
+    load(uid).then(function (profile) { applyNameEffect(element, profile.settings.nameEffect); element.style.color = profile.settings.nameColor; })
       .catch(function () { /* Cosmetic data must never block the surrounding page. */ });
   }
   function memberLink(label, uid) {
