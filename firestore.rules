@@ -69,7 +69,7 @@ service cloud.firestore {
 
     /* ---------- roles ---------- */
     match /admins/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;      // so the UI can show/hide the Admin link
+      allow get: if true;      // public role marker so community posts/comments can display an Admin badge
       allow list: if isAdmin();
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly(['createdAt','by'])

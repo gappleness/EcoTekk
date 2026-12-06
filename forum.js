@@ -73,6 +73,7 @@
         if (d.category) tags.append(el('span', 'forum-tag', CAT_LABEL[d.category] || d.category));
         var by = el('div', 'forum-by'); by.append(memberName(d.authorName, d.authorUid), el('span', 'forum-dot', '·'), el('span', '', when(d.createdAt)));
         by.append(window.EcoBadges ? EcoBadges.chip(d.authorUid) : document.createTextNode(''));
+        if (window.EcoProfileStyle) EcoProfileStyle.decorateAdminIdentity(d.authorUid, by, a);
         a.append(top, el('p', 'forum-snippet', (d.body || '').slice(0, 160) + ((d.body || '').length > 160 ? '…' : '')), tags, by);
         listEl.append(a);
       });
@@ -139,6 +140,7 @@
       if (post.category) tags.append(el('span', 'forum-tag', CAT_LABEL[post.category] || post.category));
       var by = el('div', 'forum-by'); by.append(memberName(post.authorName, post.authorUid), el('span', 'forum-dot', '·'), el('span', '', when(post.createdAt)));
       by.append(EcoBadges.chip(post.authorUid));
+      if (window.EcoProfileStyle) EcoProfileStyle.decorateAdminIdentity(post.authorUid, by, card);
       card.append(top, tags, by, el('p', 'forum-body', post.body));
       var tools = el('div', 'forum-actions');
       if (isAsker || admin) {
@@ -166,6 +168,7 @@
         var d = r.data, item = el('div', 'forum-reply' + (d.helpful ? ' is-helpful' : ''));
         var rb = el('div', 'forum-by'); rb.append(memberName(d.authorName, d.authorUid), el('span', 'forum-dot', '·'), el('span', '', when(d.createdAt)), EcoBadges.chip(d.authorUid));
         if (d.helpful) rb.append(el('span', 'forum-pill solved', '✓ Marked helpful'));
+        if (window.EcoProfileStyle) EcoProfileStyle.decorateAdminIdentity(d.authorUid, rb, item);
         item.append(rb, el('p', 'forum-body', d.body));
         var ra = el('div', 'forum-actions');
         if (isAsker && !d.helpful && d.authorUid !== me.uid && !restricted) {

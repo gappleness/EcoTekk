@@ -8,6 +8,9 @@
   var CATALOGUE = {
     banner: [
       { id: 'forest', label: 'Forest', detail: 'The classic EcoTekk look.' },
+      { id: 'ocean', label: 'Ocean dusk', detail: 'Deep blue waves with a cool coastal glow.' },
+      { id: 'sunset', label: 'Amber sunset', detail: 'Warm amber, rose and twilight gradients.' },
+      { id: 'midnight', label: 'Midnight violet', detail: 'A dark violet night-sky finish.' },
       { id: 'reviewer', label: 'Golden canopy', detail: 'A warm gold-and-forest banner.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
       { id: 'tech-guide', label: 'Tech guide', detail: 'A cool teal banner with a soft glow.', badge: 'helper', badgeName: 'Certified Tech Guide' },
       { id: 'admin-royal', label: 'Royal gold', detail: 'Midnight velvet, gold filigree and a regal glow.', admin: true },
@@ -17,6 +20,9 @@
     ],
     frame: [
       { id: 'plain', label: 'Clean frame', detail: 'A simple profile avatar.' },
+      { id: 'mint', label: 'Mint halo', detail: 'A soft mint double-ring frame.' },
+      { id: 'violet', label: 'Violet orbit', detail: 'A purple luminous avatar ring.' },
+      { id: 'copper', label: 'Copper trim', detail: 'A warm copper metallic frame.' },
       { id: 'reviewer', label: 'Laurel frame', detail: 'A gold-trimmed avatar frame.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
       { id: 'tech-guide', label: 'Shield frame', detail: 'A teal double-ring frame.', badge: 'helper', badgeName: 'Certified Tech Guide' },
       { id: 'admin-royal', label: 'Royal crest', detail: 'Ornate gold avatar surround.', admin: true },
@@ -25,6 +31,9 @@
     ],
     border: [
       { id: 'plain', label: 'Natural edge', detail: 'A subtle profile border.' },
+      { id: 'ocean', label: 'Ocean glass', detail: 'A layered blue glass-like edge.' },
+      { id: 'violet', label: 'Amethyst edge', detail: 'A luminous violet double border.' },
+      { id: 'copper', label: 'Copper filigree', detail: 'A warm copper luxury outline.' },
       { id: 'reviewer', label: 'Gold edge', detail: 'A bright gold profile border.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
       { id: 'tech-guide', label: 'Evergreen edge', detail: 'A vivid green profile border.', badge: 'helper', badgeName: 'Certified Tech Guide' },
       { id: 'admin-royal', label: 'Gilded frame', detail: 'Layered gold luxury border.', admin: true },
@@ -33,6 +42,9 @@
     ],
     nameEffect: [
       { id: 'none', label: 'Static name', detail: 'No animation.' },
+      { id: 'breathe', label: 'Soft breathe', detail: 'A gentle brightness pulse using your chosen colour.' },
+      { id: 'neon', label: 'Neon edge', detail: 'A crisp neon glow using your chosen colour.' },
+      { id: 'wave', label: 'Colour wave', detail: 'A flowing highlight that follows your chosen colour.' },
       { id: 'custom-spectrum', label: 'Colour pulse', detail: 'A clean glow animation using your chosen name colour.', badge: null },
       { id: 'reviewer', label: 'Shimmer', detail: 'A slow gold shine across your name.', badge: 'reviewer', badgeName: 'Certified Reviewer' },
       { id: 'tech-guide', label: 'Glow pulse', detail: 'A soft green glow around your name.', badge: 'helper', badgeName: 'Certified Tech Guide' },
@@ -147,6 +159,28 @@
     return a;
   }
 
+  var adminCache = Object.create(null);
+  function isAdmin(uid) {
+    if (!uid) return Promise.resolve(false);
+    if (adminCache[uid]) return adminCache[uid];
+    var db = database();
+    if (!db) return Promise.resolve(false);
+    adminCache[uid] = db.collection('admins').doc(uid).get().then(function (snap) { return snap.exists; }).catch(function () { delete adminCache[uid]; return false; });
+    return adminCache[uid];
+  }
+  function decorateAdminIdentity(uid, identity, card) {
+    if (!uid || !identity) return Promise.resolve(false);
+    return isAdmin(uid).then(function (yes) {
+      if (!yes) return false;
+      if (card) card.classList.add('eco-admin-comment');
+      identity.classList.add('eco-admin-identity');
+      if (!identity.querySelector('.eco-admin-badge')) {
+        var badge = document.createElement('span'); badge.className = 'eco-admin-badge'; badge.textContent = 'ADMIN'; badge.setAttribute('aria-label', 'Administrator'); identity.appendChild(badge);
+      }
+      return true;
+    });
+  }
+
   global.EcoProfileStyle = {
     DEFAULTS: DEFAULTS,
     CATALOGUE: CATALOGUE,
@@ -158,6 +192,8 @@
     applyNameEffect: applyNameEffect,
     applyNameColor: applyNameColor,
     decorateName: decorateName,
+    isAdmin: isAdmin,
+    decorateAdminIdentity: decorateAdminIdentity,
     memberLink: memberLink,
     clearCache: function (uid) { if (uid) delete cache[uid]; else cache = Object.create(null); }
   };

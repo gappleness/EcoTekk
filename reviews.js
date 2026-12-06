@@ -181,6 +181,7 @@
         var top = el('div', 'rate-comment-top');
         top.append(el('span', 'rate-comment-stars', stars(r.rating)), global.EcoProfileStyle ? EcoProfileStyle.memberLink(r.name || 'Member', authorUid) : el('strong', '', r.name || 'Member'));
         if (global.EcoBadges) top.append(EcoBadges.chip(authorUid, { only: 'certs' }));
+        if (global.EcoProfileStyle) EcoProfileStyle.decorateAdminIdentity(authorUid, top, item);
         if (r.createdAt && r.createdAt.toDate) top.append(el('span', 'rate-comment-date', r.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'medium' })));
         item.append(top, el('p', '', r.comment));
 
