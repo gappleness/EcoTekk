@@ -451,7 +451,22 @@
       var shell = [hero, profileActions, toast, twoHost, shelfHost, grid, activityPanel(u.uid)];
       if (opts.embedded) root.replaceChildren.apply(root, shell); else root.replaceChildren.apply(root, [title, heading, intro].concat(shell));
 
-      EcotekkAuth.isAdmin().then(function (yes) { if (!yes) return; if (!opts.embedded) actions.append(link('Admin dashboard →', 'admin.html', true)); pills.append(node('span', 'p-pill', 'Admin')); });
+      EcotekkAuth.isAdmin().then(function (yes) {
+        if (!yes) return;
+        if (!opts.embedded) actions.append(link('Admin dashboard →', 'admin.html', true));
+        pills.append(node('span', 'p-pill', 'Admin'));
+        // One-click "max out my account": every badge, every tier, the top level title (admins only, see firestore.rules).
+        EcoBadges.isMaxed(u.uid).then(function (on) {
+          var mx = node('button', 'p-action' + (on ? ' secondary' : ''), on ? 'Undo maxed-out account' : 'Max out my account'); mx.type = 'button';
+          mx.title = on ? 'Go back to your real stats and badges.' : 'Show every badge, tier and level title on your account.';
+          mx.addEventListener('click', function () {
+            mx.disabled = true; mx.textContent = 'Working…';
+            EcoBadges.setMaxed(u.uid, !on).then(function () { location.reload(); })
+              .catch(function () { mx.disabled = false; mx.textContent = 'Could not change it. Publish the updated firestore.rules.'; });
+          });
+          profileActions.append(mx);
+        });
+      });
       try { EcotekkAuth.watchProfile(function (p) { cloud.textContent = p ? 'Connected' : 'Profile not available yet'; if (p && typeof p.name === 'string' && p.name.trim()) { name.textContent = p.name; nameValue.textContent = p.name; avatar.textContent = p.name.trim().slice(0, 1).toUpperCase(); EcoProfileStyle.decorateName(name, u.uid); } if (p && p.createdAt && typeof p.createdAt.toDate === 'function') since.textContent = p.createdAt.toDate().toLocaleDateString('en-PH', { dateStyle: 'long' }); }); } catch (e) { cloud.textContent = 'Unable to load profile'; }
       if (EcotekkAuth.ensurePublicProfile) {
         EcotekkAuth.ensurePublicProfile().then(function () {

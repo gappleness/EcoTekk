@@ -58,6 +58,29 @@
   function db() { try { return global.firebase && firebase.apps.length ? firebase.firestore() : null; } catch (e) { return null; } }
   function empty() { return { helped: 0, approvals: 0, approvedReviews: 0, reviews: 0, topics: 0, certs: {}, failed: false }; }
 
+  /* Admin "max out my account": admins/{uid}.maxed (public, only the admin themself can change it, see firestore.rules).
+     When on, that admin's stats read as maxed out: every tier, every certification and the top level title. */
+  function adminMax(uid) {
+    var d = db(); if (!d || !uid) return Promise.resolve(false);
+    return d.collection('admins').doc(uid).get().then(function (snap) { return !!(snap.exists && snap.data().maxed === true); }).catch(function () { return false; });
+  }
+  function applyMax(s) {
+    var topTier = function (id) { var t = TRACKS.filter(function (x) { return x.id === id; })[0]; return t ? t.tiers[t.tiers.length - 1].at : 0; };
+    s.helped = Math.max(s.helped, topTier('helper')); s.approvals = Math.max(s.approvals, topTier('voice'));
+    s.reviews = Math.max(s.reviews, topTier('scout')); s.approvedReviews = Math.max(s.approvedReviews, 10);
+    s.topics = Math.max(s.topics, XP.topicsCap);
+    CERTS.forEach(function (c) { s.certs[c.id] = true; });
+    var need = xpFor(TITLES[TITLES.length - 1][0]);           // XP needed to reach the highest level title
+    var short = need - xp(s);
+    if (short > 0) s.helped += Math.ceil(short / XP.helped);    // pad helpful replies until the top title is reached
+    s.maxed = true; s.failed = false;
+    return s;
+  }
+  function setMaxed(uid, on) {
+    var d = db(); if (!d || !uid) return Promise.reject(new Error('Not signed in'));
+    return d.collection('admins').doc(uid).update({ maxed: !!on }).then(function () { forget(uid); });
+  }
+
   function stats(uid, opts) {
     if (!uid) return Promise.resolve(empty());
     if (cache[uid] && !(opts && opts.fresh)) return cache[uid];
@@ -77,7 +100,8 @@
       safe(d.collection('posts').where('authorUid', '==', uid).limit(100).get().then(function (q) { s.topics = q.size; })),
       safe(base.collection('certs').limit(10).get().then(function (q) { q.forEach(function (x) { s.certs[x.id] = true; }); }))
     ];
-    cache[uid] = Promise.all(parts).then(function () { return s; });
+    parts.push(adminMax(uid));
+    cache[uid] = Promise.all(parts).then(function (r) { return r[r.length - 1] ? applyMax(s) : s; });
     return cache[uid];
   }
   function forget(uid) { delete cache[uid]; }
@@ -214,7 +238,8 @@
     var wrap = document.createElement('span'); wrap.className = 'badge-chips'; wrap.hidden = true;
     var d = db(); if (!uid || !d) return wrap;
     var job = opts.only === 'certs'
-      ? d.collection('userStats').doc(uid).collection('certs').limit(5).get().then(function (q) { var s = empty(); q.forEach(function (x) { s.certs[x.id] = true; }); return s; }).catch(function () { return empty(); })
+      ? Promise.all([d.collection('userStats').doc(uid).collection('certs').limit(5).get().then(function (q) { var s = empty(); q.forEach(function (x) { s.certs[x.id] = true; }); return s; }).catch(function () { return empty(); }), adminMax(uid)])
+          .then(function (r) { return r[1] ? applyMax(r[0]) : r[0]; })
       : stats(uid);
     job.then(function (s) {
       CERTS.forEach(function (c) {
@@ -238,7 +263,7 @@
 
   global.EcoBadges = {
     CAP: CAP, TONES: TONES, TRACKS: TRACKS, TIERS: TIERS, CERTS: CERTS, XP: XP,
-    stats: stats, forget: forget, progress: progress, earnedBadges: earnedBadges, showcase: showcase,
+    stats: stats, forget: forget, isMaxed: adminMax, setMaxed: setMaxed, progress: progress, earnedBadges: earnedBadges, showcase: showcase,
     xpParts: xpParts, xp: xp, xpFor: xpFor, level: level,
     certProgress: certProgress, meets: meets, certState: certState, snapshot: snapshot, ensureCertRequests: ensureCertRequests, reRequest: reRequest,
     emblem: emblem, medal: medal, chip: chip,

@@ -15,8 +15,14 @@ service cloud.firestore {
     function notBanned() { return !exists(/databases/$(database)/documents/bans/$(request.auth.uid)); }
     function canWrite() { return isMember() && notBanned(); }
     function safeId(id) { return id.matches('[a-z0-9_-]{1,60}'); }
+    // An admin who switched on "Max out my account" (admins/{uid}.maxed) counts as holding every certification badge,
+    // but only for their OWN cosmetic choices. Real badge documents are still staff-only and never self-awarded.
+    function maxedAdmin(uid) {
+      return isAdmin() && request.auth.uid == uid
+        && get(/databases/$(database)/documents/admins/$(uid)).data.get('maxed', false) == true;
+    }
     function ownsCert(uid, certId) {
-      return exists(/databases/$(database)/documents/userStats/$(uid)/certs/$(certId));
+      return exists(/databases/$(database)/documents/userStats/$(uid)/certs/$(certId)) || maxedAdmin(uid);
     }
     function validPublicProfile(uid) {
       return request.resource.data.keys().hasOnly(['name','banner','frame','border','nameEffect','nameColor','accentColor','updatedAt'])
@@ -76,7 +82,10 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.by == request.auth.uid;
       allow delete: if isAdmin() && request.auth.uid != uid;    // an admin cannot remove themselves
-      allow update: if false;
+      // An admin can switch the "maxed out" display on or off for THEIR OWN account, and nothing else.
+      allow update: if isAdmin() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['maxed'])
+        && request.resource.data.maxed is bool;
     }
 
     match /bans/{uid} {
