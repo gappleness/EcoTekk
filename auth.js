@@ -100,7 +100,8 @@
   // Admins also get an Admin link.
   function renderNav(){ready.then(function(){
     const el=document.getElementById('nav-auth'),u=currentUser();
-    if(el&&u)el.innerHTML='<a href="profile.html">'+(u.isGuest?'Guest':'Profile')+'</a>';
+    if(el&&u){let biz=false;try{const st=JSON.parse(localStorage.getItem('ecotekk-clientele-v1')||'null');biz=!u.isGuest&&!!(st&&st.roles&&st.roles[u.uid]);}catch(e){}
+      el.innerHTML=biz?'<a href="clientele.html">Business</a>':'<a href="profile.html">'+(u.isGuest?'Guest':'Profile')+'</a>';}
     if(u&&!u.isGuest)isAdmin().then(function(yes){
       if(!yes||document.getElementById('nav-admin'))return;
       const ul=document.getElementById('et-nav-links');if(!ul)return;

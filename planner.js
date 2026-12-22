@@ -632,6 +632,49 @@
     }
 
 
+
+    // ---- Video walkthrough (videos.js) ---------------------------------------------------------------------------
+    // window.EcoVideos[caseId] holds a YouTube link or 11-character video id. With one, the frame loads on click
+    // (youtube-nocookie, so nothing is requested from YouTube until the person presses play). Without one, the block
+    // links to a YouTube search for that exact problem, brand and model.
+    function youtubeId(v) {
+        v = String(v || '').trim();
+        if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+        const m = v.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+        return m ? m[1] : '';
+    }
+    function videoBlock(id, g, brand, model) {
+        const entry = window.EcoVideos && window.EcoVideos[id];
+        const raw = entry && typeof entry === 'object' ? entry.url : entry;
+        const vid = youtubeId(raw);
+        const box = el('section', 'ts-video');
+        box.append(el('h4', '', 'Watch it being done'));
+        if (vid) {
+            const frame = el('div', 'ts-frame');
+            const play = el('button', 'ts-play'); play.type = 'button';
+            play.setAttribute('aria-label', 'Play the video walkthrough');
+            play.append(el('span', '', '▶'), el('b', '', (entry && entry.title) || 'Play the video walkthrough'));
+            play.addEventListener('click', () => {
+                const f = document.createElement('iframe');
+                f.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?rel=0&autoplay=1';
+                f.title = (entry && entry.title) || 'Video walkthrough';
+                f.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen';
+                f.allowFullscreen = true; f.loading = 'lazy';
+                frame.replaceChildren(f);
+            });
+            frame.append(play); box.append(frame);
+            box.append(el('p', 'et-small', 'Video by its creator on YouTube. It is a general demonstration, so your model\u2019s menus may look different.'));
+        } else {
+            const problem = (g.topic && g.topic.problem) || '';
+            const q = ['how to fix', problem, brand, model].filter(Boolean).join(' ');
+            const a = el('a', 'et-btn ghost', 'Find video walkthroughs on YouTube \u2197');
+            a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+            a.target = '_blank'; a.rel = 'noopener noreferrer';
+            box.append(el('p', 'et-small', 'No video is attached to this guide yet. This searches YouTube for your exact problem' + (brand ? ' and ' + brand : '') + '.'), a);
+        }
+        return box;
+    }
+
     // ---- Issue guide renderer ------------------------------------------------------------------------------------
     function renderIssueGuide(g, id, brand, model, device) {
         const T = window.EcoTroubleshoot;
@@ -672,6 +715,7 @@
             lab.append(box, text); li.append(lab); list.append(li);
         });
         wrap.append(list, progress); update();
+        wrap.append(videoBlock(id, g, brand, model));
 
         // Brand notes: real menu paths and button combos for the brand chosen on the left.
         if (g.kinds && g.kinds.length) {
@@ -938,15 +982,21 @@
         output.append(outcome);
         output.append(block('4 / When to act', [item.when, 'Before visiting a service: confirm current hours, fees, booking requirements and acceptance for your exact device.']));
 
-        const actions = el('div', 'et-actions');
         const dv = String(device || '').toLowerCase();
         const repairDev = /phone|tablet|watch/.test(dv) ? 'phones' : /laptop|computer/.test(dv) ? 'laptops' : 'electronics';
         const wasteType = /phone|tablet|watch/.test(dv) ? 'phones' : /laptop|computer/.test(dv) ? 'computers' : /batter/.test(dv) ? 'batteries' : /cable|charger/.test(dv) ? 'cables' : 'small-electronics';
         const repairUrl = 'techhelp.html?device=' + repairDev, recycleUrl = 'ewaste.html?type=' + wasteType;
-        if (category === 'reuse') actions.append(link('Find a drop-off for this device', recycleUrl), link('Look for repair instead', repairUrl, true));
-        else actions.append(link('Find a repair shop for this device', repairUrl), link('Find a drop-off instead', recycleUrl, true));
-        actions.append(link('Open preparation checklist', 'checklist.html?case=' + encodeURIComponent(id), true));
-        output.append(actions);
+        const checklistUrl = 'checklist.html?case=' + encodeURIComponent(id);
+        // Repair / drop-off / checklist buttons used to sit here, before anyone knew whether the steps worked. They now
+        // appear on the "Did this fix it?" card after "Not yet" (resolve.js), so this page only sends the links over.
+        // The Reuse topics have no "did it fix it" question, so they keep their own two buttons here.
+        if (category === 'reuse') {
+            const actions = el('div', 'et-actions');
+            actions.append(link('Find a drop-off for this device', recycleUrl), link('Look for repair instead', repairUrl, true), link('Open preparation checklist', checklistUrl, true));
+            output.append(actions);
+        }
+        window.EcoPlan = { id: id, category: category, repairUrl: repairUrl, recycleUrl: recycleUrl, checklistUrl: checklistUrl };
+        document.dispatchEvent(new CustomEvent('ecotekk:plan', { detail: window.EcoPlan }));
         output.append(el('p', 'et-note', 'Troubleshooting steps above are generated on EcoTekk for your selected device type, brand and model. They are practical first-aid guidance, not a substitute for professional repair when hardware damage, liquid exposure or battery swelling is present.'));
 
         try {

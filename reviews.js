@@ -260,6 +260,7 @@
       if (db) {
         db.collection('placeRatings').doc(id).onSnapshot(function (snap) {
           P.failed = false; P.agg = snap.exists ? { sum: Number(snap.data().sum) || 0, count: Number(snap.data().count) || 0 } : null; paint(id);
+          try { document.dispatchEvent(new CustomEvent('ecotekk:rating', { detail: { id: id } })); } catch (e) { /* old browser */ }
         }, function (err) { console.warn('EcoTekk ratings read failed', id, err && err.code); P.failed = true; paint(id); });
       }
     }
@@ -274,6 +275,8 @@
 
   global.EcoReviews = {
     mount: mount,
+    // { mean, count } once a place's rating document has loaded, else null. tracker.js uses it to rank by popularity.
+    average: function (id) { var P = places[id]; return P && P.agg && P.agg.count ? { mean: P.agg.sum / P.agg.count, count: P.agg.count } : null; },
     // tracker.js calls this whenever "I went here" state changes, so a stale "tap I went here first" message clears.
     visitChanged: function (id) { var P = places[id]; if (P) P.hosts.forEach(function (u) { if (u.note.textContent.indexOf('I went here') !== -1 && P.wentFn()) u.note.textContent = ''; }); },
     refreshAuth: function () { Object.keys(places).forEach(function (id) { places[id].mine = null; paint(id); loadMine(id); }); }

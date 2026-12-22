@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EcoTekk | Drop-off Finder</title>
-  <meta name="description" content="Showing sites near Calamba, Laguna (default area). Use your location for distances from where you are. ">
+  <meta name="description" content="Showing sites near Calamba, Laguna (default area). Your location is requested automatically for distances. ">
   <meta name="theme-color" content="#0B2E21">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="stylesheet" href="stylesheet.css?v=20261206">
+  <link rel="stylesheet" href="clientele.css?v=20261216">
   <link rel="stylesheet" href="experience.css?v=20261206">
   <link rel="stylesheet" href="tracker.css?v=20261206">
   <link rel="stylesheet" href="ai-helper.css?v=20261206">
@@ -24,10 +25,10 @@
   </div>
 </nav>
 <main>
-  <section class="tracker-hero" data-reveal="left"><span class="et-eyebrow">EcoTekk / Local options</span><h1>Find a better end-of-life route.</h1><p id="locLabel">Showing sites near Calamba, Laguna (default area). Use your location for distances from where you are.</p><a class="et-switch" href="home.html">Switch between repair and recycling</a><span class="hero-subtag">Map-assisted local search · call ahead to confirm details</span></section>
+  <section class="tracker-hero" data-reveal="left"><span class="et-eyebrow">EcoTekk / Local options</span><h1>Find a better end-of-life route.</h1><p id="locLabel">Showing sites near Calamba, Laguna (default area). Your location is requested automatically for distances.</p><a class="et-switch" href="home.html">Switch between repair and recycling</a><span class="hero-subtag">Map-assisted local search · call ahead to confirm details</span></section>
   <div class="map-frame" data-reveal><iframe id="mapFrame" src="https://www.google.com/maps?q=e-waste+recycling+center+Calamba+Laguna+Philippines&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing nearby ewaste options"></iframe></div>
   <div class="map-location-actions" id="locationActions" hidden></div>
-  <div class="map-location-actions ecotekk-toolbar" id="mapControls" aria-label="Map controls"><button type="button" id="showNearest" class="visit">Nearest drop-off</button><button type="button" id="showAll" class="visit">Explore nearby</button><button type="button" id="useLocation" class="visit">Use my location</button></div>
+  <div class="map-location-actions ecotekk-toolbar" id="mapControls" aria-label="Map controls"><button type="button" id="showAll" class="visit">Explore nearby</button><button type="button" id="useLocation" class="visit">Use my location</button></div>
   <div class="ecotekk-map-status" id="mapStatus" role="status" aria-live="polite"></div>
   <section class="tracker-results">
     <h2>Filter drop-off options</h2>
@@ -37,9 +38,9 @@
   <div><label class="et-field" for="locationScaleFilter">Location scale</label><select class="et-input" id="locationScaleFilter" data-filter="reach"><option value="">Any location scale</option><option value="Barangay">Barangay</option><option value="City/Municipality">City/Municipality</option><option value="Province">Province</option><option value="Region">Region</option></select></div>
 </div><p class="et-note" id="filterNotice"></p></div>
     <h2>Nearby collection options</h2>
-    <div class="results-meta" id="resultsMeta">Sorted by estimated distance · call ahead to confirm accepted materials</div>
+    <div class="results-meta" id="resultsMeta">Spotlight listings first, then most visited · call ahead to confirm accepted materials</div>
     <div class="sites" id="sitesList"><!-- populated by the shared tracker engine --></div>
-    <p class="et-note" style="margin-top:16px">“I went here” is a community tally for members. Ratings and comments come from members who tapped it, and neither one changes the order of the list above (it stays sorted by distance). Guests can read everything but cannot add to it.</p>
+    <p class="et-note" style="margin-top:16px">“I went here” is a community tally for members. Lists rank Spotlight (paid) listings first, then the places most members have visited, then by rating and distance. Spotlight listings are marked Sponsored. Ratings and comments come from members who tapped “I went here”. Guests can read everything but cannot add to it.</p>
   </section>
   <p class="tracker-footnote">DISTANCES ARE ESTIMATES · LISTINGS COMPILED FROM PUBLIC PAGES, NOT VERIFIED BY ECOTEKK · ALWAYS CALL AHEAD TO CONFIRM HOURS AND ACCEPTED MATERIALS</p>
 </main>
@@ -61,7 +62,8 @@
 <script src="badges.js?v=20261206-profile1"></script>
 <script src="profile-customization.js?v=20261206-profile3"></script>
 <script src="reviews.js?v=20261206-profile1"></script>
-<script src="tracker.js?v=20261206" defer></script>
+<script src="clientele.js?v=20261216"></script>
+<script src="tracker.js?v=20261216" defer></script>
 <script src="ewaste.js?v=20261206" defer></script>
 <script src="ai-helper.js?v=20261206" defer></script>
 <script src="experience.js?v=20261206" defer></script>

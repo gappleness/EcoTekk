@@ -1,6 +1,6 @@
 /* EcoTekk shared tracker engine, used by ewaste.js (drop-offs) and techhelp.js (repair shops).
-   Both pages get the same: embedded map, nearest / explore / use-my-location buttons, filters,
-   distance-ranked cards, and an "I went here" community tally.
+   Both pages get the same: embedded map, automatic location, filters, popularity-ranked cards with Spotlight
+   (clientele) listings on top, contact actions, a comparison strip and an "I went here" community tally.
 
    "I went here" tally storage
    ---------------------------
@@ -9,7 +9,8 @@
    Those security rules are already published (explore.html works), so no extra rules deployment is needed.
    (The earlier version wrote to a separate shopVisits collection; if its rules were never published in the
    Firebase console every read failed, which showed as "The tally is unavailable right now.")
-   The tally is DISPLAY ONLY: lists are ordered by distance, never by count. */
+   RANKING (changed): Spotlight listings first (see clientele.js), then by popularity = the "I went here" count,
+   then rating, then distance. Distance is still shown on every card, measured from the visitor's current location. */
 (function (global) {
   'use strict';
 
@@ -44,11 +45,17 @@
     })();
 
     var ranked = [];
+    function sponsored(s) { return !!(global.EcoClientele && EcoClientele.isSpotlight(tallyId(s))); }
+    function popularity(s) { var c = counts[tallyId(s)]; return c > 0 ? c : 0; }
+    function ratingOf(s) { var r = global.EcoReviews && EcoReviews.average ? EcoReviews.average(tallyId(s)) : null; return r ? r.mean : 0; }
     function rank() {
       ranked = SITES.map(function (s) {
         return Object.assign({}, s, { dist: haversineKm(origin.lat, origin.lng, s.lat, s.lng) });
-      }).sort(function (a, b) { return a.dist - b.dist; }); // distance only. Never by tally.
+      }).sort(function (a, b) {
+        return (sponsored(b) - sponsored(a)) || (popularity(b) - popularity(a)) || (ratingOf(b) - ratingOf(a)) || (a.dist - b.dist);
+      });
     }
+    function nearestOf(list) { return list.slice().sort(function (a, b) { return a.dist - b.dist; })[0]; }
 
     var mapFrame = $('mapFrame'), statusEl = $('mapStatus'), list = $('sitesList'), meta = $('resultsMeta');
     var locLabel = $('locLabel'), actions = $('locationActions'), notice = $('filterNotice');
@@ -69,24 +76,20 @@
       return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(placeQuery(s)) +
         '&travelmode=driving' + (located ? '&origin=' + encodeURIComponent(origin.lat + ',' + origin.lng) : '');
     }
-    function mapsUrl(s) {
-      return s.maps || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(placeQuery(s)));
-    }
-
     function paintLocation() {
+      var useBtn = $('useLocation');
       if (located) {
-        locLabel.textContent = 'Based on your live location (' + origin.lat.toFixed(4) + ', ' + origin.lng.toFixed(4) + '). ' + cfg.locatedHint;
+        locLabel.textContent = 'Distances are measured from your current location. ' + cfg.locatedHint;
         actions.hidden = false;
         actions.replaceChildren();
         var dot = el('span', 'location-dot'); dot.setAttribute('aria-hidden', 'true');
         var acc = Number.isFinite(accuracy) && accuracy >= 0 ? ' · estimated accuracy ±' + Math.round(accuracy) + ' m' : ' · approximate browser location';
-        var a = el('a', '', 'View my marker ↗');
-        a.target = '_blank'; a.rel = 'noopener';
-        a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(origin.lat + ',' + origin.lng);
-        actions.append(dot, el('strong', '', 'You are here'), el('span', '', acc), a);
+        actions.append(dot, el('strong', '', 'You are here'), el('span', '', acc));
+        if (useBtn) useBtn.hidden = true;
       } else {
         locLabel.textContent = cfg.defaultHint;
         actions.hidden = true;
+        if (useBtn) useBtn.hidden = false;
       }
     }
 
@@ -158,7 +161,7 @@
         db.collection(COLL).doc(id).onSnapshot(function (snap) {
           failed[id] = false;
           counts[id] = snap.exists ? (Number(snap.data().count) || 0) : 0;
-          updateRow(id);
+          updateRow(id); scheduleOrder();
         }, function (err) {
           console.warn('EcoTekk tally read failed for', id, err && err.code);
           failed[id] = true; counts[id] = null; updateRow(id);
@@ -223,61 +226,153 @@
       return ranked.filter(function (s) { return cfg.matches(s, v); });
     }
 
+    var ICON_MSG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12Z"/></svg>';
+    var cards = {};   // site id -> card parts. Cards are built once and re-ordered, so open rating forms are never lost.
+
+    function buildCard(s) {
+      var id = tallyId(s);
+      var card = el('div', 'site-card');
+      var signal = el('div', 'site-signal');
+      var body = el('div', 'site-body');
+      var flags = el('div', 'site-flags');
+      var tags = el('div', 'shop-tags');
+      cfg.tags(s).forEach(function (t) { tags.appendChild(el('span', 'shop-tag', t)); });
+      var tagline = el('p', 'site-tagline'); tagline.hidden = true;
+      var metaRow = el('div', 'meta');
+      metaRow.append(el('span', s.open ? 'open' : '', s.hours), el('span', '', s.phone || 'Phone not verified'));
+      var compare = el('ul', 'compare-row'); compare.setAttribute('aria-label', 'How this compares with the other listings');
+      var perk = el('div', 'perk-row'); perk.hidden = true;
+      var links = el('div', 'site-links');
+
+      var went = el('div', 'went-row'); went.setAttribute('data-tally-row', id);
+      var cnt = el('div', 'went-count'); cnt.setAttribute('aria-live', 'polite');
+      cnt.append(el('span', 'went-num', '–'), el('span', 'went-label', 'people went here'));
+      var btn = el('button', 'went-btn', 'I went here'); btn.type = 'button'; btn.setAttribute('data-went', id);
+      went.append(cnt, btn, el('p', 'went-msg'));
+      var rateHost = el('div', 'rate-host'); rateHost.setAttribute('data-rate-host', id);
+
+      body.append(flags, el('h2', '', s.name), tagline, tags, el('p', 'addr', s.addr), metaRow);
+      var detail = cfg.detail ? cfg.detail(s) : '';
+      if (detail) body.appendChild(el('p', 'shop-detail', detail));
+      body.append(compare, perk, el('p', 'shop-src', 'Listed via ' + s.src), links, went, rateHost);
+      card.append(signal, body);
+      cards[id] = { card: card, signal: signal, flags: flags, tagline: tagline, compare: compare, perk: perk, links: links, rateHost: rateHost };
+      if (global.EcoReviews) global.EcoReviews.mount(rateHost, id, s.name, function () { return !!reported[id]; });
+      return cards[id];
+    }
+
+    function chip(label, value, tone) {
+      var li = el('li', tone ? 'is-' + tone : '');
+      li.append(el('span', 'k', label), el('strong', '', value));
+      return li;
+    }
+
+    function decorate(s, ctx) {
+      var id = tallyId(s), c = cards[id] || buildCard(s);
+      var rec = global.EcoClientele ? EcoClientele.get(id) : null;
+      var spot = sponsored(s);
+      c.card.classList.toggle('is-spotlight', spot);
+
+      c.signal.replaceChildren();
+      var bars = el('div', 'bars');
+      for (var i = 0; i < 4; i++) bars.appendChild(el('span', i < barCount(s.dist) ? 'on' : ''));
+      c.signal.append(bars, document.createTextNode('~' + s.dist.toFixed(1) + ' km'));
+
+      c.flags.replaceChildren();
+      if (spot) c.flags.append(el('span', 'flag flag-spot', 'Sponsored'));
+      if (rec && rec.verified) c.flags.append(el('span', 'flag flag-ok', 'Verified business'));
+      if (!spot && ctx.topId === id) c.flags.append(el('span', 'flag flag-pop', 'Most visited'));
+      c.flags.hidden = !c.flags.children.length;
+
+      var tl = rec && rec.profile && rec.profile.tagline;
+      c.tagline.textContent = spot && tl ? tl : ''; c.tagline.hidden = !(spot && tl);
+
+      /* how this listing compares with the others */
+      c.compare.replaceChildren();
+      var pr = ctx.popRank[id], n = SITES.length;
+      c.compare.append(chip('Visits', counts[id] > 0 ? '#' + pr + ' of ' + n + ' · ' + counts[id].toLocaleString() : (counts[id] === 0 ? 'None counted yet' : '–'), counts[id] > 0 && pr === 1 ? 'good' : ''));
+      var r = global.EcoReviews && EcoReviews.average ? EcoReviews.average(id) : null;
+      if (r) {
+        var diff = ctx.avgRating !== null && ctx.ratedCount > 1 ? r.mean - ctx.avgRating : null;
+        c.compare.append(chip('Rating', r.mean.toFixed(1) + ' ★ (' + r.count + ')' + (diff !== null ? ' · ' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' vs avg' : ''), diff !== null && diff > 0.05 ? 'good' : ''));
+      } else c.compare.append(chip('Rating', 'Not rated yet'));
+      var farther = s.dist - ctx.nearestDist;
+      c.compare.append(chip('Distance', s.dist.toFixed(1) + ' km · ' + (farther < 0.05 ? 'nearest listed' : '+' + farther.toFixed(1) + ' km vs nearest'), farther < 0.05 ? 'good' : ''));
+      if (spot && rec.profile) {
+        if (rec.profile.priceRange) c.compare.append(chip('Price', rec.profile.priceRange));
+        if (rec.profile.turnaround) c.compare.append(chip('Turnaround', rec.profile.turnaround));
+        if (rec.profile.warranty) c.compare.append(chip('Warranty', rec.profile.warranty));
+      }
+
+      /* contact actions. Each one does a different job: no duplicates. */
+      c.links.replaceChildren();
+      var show = el('button', 'visit map-site-btn', 'Show on map'); show.type = 'button'; show.setAttribute('data-site', s.id);
+      var dir = el('a', 'visit directions-link', 'Get directions ↗'); dir.href = directionsUrl(s); dir.target = '_blank'; dir.rel = 'noopener';
+      c.links.append(show, dir);
+      if (s.phone) { var call = el('a', 'visit', 'Call'); call.href = 'tel:' + s.phone.replace(/[^\d+]/g, ''); c.links.appendChild(call); }
+      if (rec && rec.ownerUid) {
+        var msg = el('button', 'visit msg-btn'); msg.type = 'button'; msg.setAttribute('data-site', id); msg.setAttribute('data-name', s.name);
+        msg.innerHTML = ICON_MSG + ' Message'; c.links.appendChild(msg);
+      }
+      if (spot) {
+        var pg = el('a', 'visit visit-page', 'Shop page'); pg.href = 'shop.html?id=' + encodeURIComponent(id); c.links.appendChild(pg);
+        if (rec.profile && rec.profile.website) { var web = el('a', 'visit', 'Website ↗'); web.href = rec.profile.website; web.target = '_blank'; web.rel = 'noopener noreferrer'; c.links.appendChild(web); }
+      }
+
+      /* badge discount */
+      c.perk.replaceChildren();
+      var offers = spot && rec.profile && rec.profile.discountOn;
+      c.perk.hidden = !offers;
+      if (offers) {
+        var cap = rec.profile.discountMax;
+        c.perk.append(el('strong', '', 'Badge discount: up to ' + cap + '% off'), el('span', '', ' for members with level ' + EcoClientele.LADDER[0].level + '+ badges.'));
+        var mine = user && !user.isAnonymous ? EcoClientele.vouchersFor(id).filter(function (v) { return v.uid === user.uid && !v.redeemed; })[0] : null;
+        if (mine) {
+          var code = el('p', 'perk-code'); code.append(document.createTextNode('Your code: '), el('code', '', mine.code), document.createTextNode(' · ' + mine.pct + '% off. Show it at the counter.'));
+          c.perk.append(code);
+        } else {
+          var claimBtn = el('button', 'visit perk-claim', 'Get my discount code'); claimBtn.type = 'button'; claimBtn.setAttribute('data-site', id);
+          c.perk.append(claimBtn, el('span', 'perk-note', ''));
+        }
+      }
+      return c;
+    }
+
+    function orderContext() {
+      var popSorted = SITES.slice().sort(function (a, b) { return popularity(b) - popularity(a); });
+      var popRank = {}; popSorted.forEach(function (x, i) { popRank[tallyId(x)] = i + 1; });
+      var rated = SITES.map(ratingOf).filter(function (m) { return m > 0; });
+      var top = popSorted[0] && popularity(popSorted[0]) > 0 ? tallyId(popSorted[0]) : null;
+      return {
+        popRank: popRank, topId: top, ratedCount: rated.length,
+        avgRating: rated.length ? rated.reduce(function (a, b) { return a + b; }, 0) / rated.length : null,
+        nearestDist: Math.min.apply(null, ranked.map(function (x) { return x.dist; }))
+      };
+    }
+
     function renderSites() {
-      list.replaceChildren();
       var v = values(), chosen = filtered();
       var active = cfg.describeFilters(v);
       meta.textContent = chosen.length
-        ? chosen.length + ' ' + (chosen.length === 1 ? cfg.noun : cfg.nounPlural) + (active ? ' for ' + active : '') + ' · sorted by estimated distance · ' + cfg.metaTail
+        ? chosen.length + ' ' + (chosen.length === 1 ? cfg.noun : cfg.nounPlural) + (active ? ' for ' + active : '') + ' · Spotlight listings first, then most visited · ' + cfg.metaTail
         : 'No matching ' + cfg.nounPlural;
       if (notice) notice.textContent = cfg.filterNote(v, chosen.length);
-      if (!chosen.length) {
-        list.appendChild(el('p', 'empty-note', cfg.emptyMessage(v)));
-        return;
-      }
-      chosen.forEach(function (s) {
-        var id = tallyId(s);
-        var card = el('div', 'site-card');
-
-        var signal = el('div', 'site-signal'), bars = el('div', 'bars');
-        for (var i = 0; i < 4; i++) bars.appendChild(el('span', i < barCount(s.dist) ? 'on' : ''));
-        signal.append(bars, document.createTextNode('~' + s.dist.toFixed(1) + ' km'));
-
-        var body = el('div', 'site-body');
-        var tags = el('div', 'shop-tags');
-        cfg.tags(s).forEach(function (t) { tags.appendChild(el('span', 'shop-tag', t)); });
-        var metaRow = el('div', 'meta');
-        metaRow.append(el('span', s.open ? 'open' : '', s.hours), el('span', '', s.phone || 'Phone not verified'));
-
-        var links = el('div', 'site-links');
-        var view = el('a', 'visit', 'View on Maps'); view.href = mapsUrl(s); view.target = '_blank'; view.rel = 'noopener';
-        var show = el('button', 'visit map-site-btn', 'Show on map'); show.type = 'button'; show.setAttribute('data-site', s.id);
-        var dir = el('a', 'visit directions-link', 'Get directions ↗'); dir.href = directionsUrl(s); dir.target = '_blank'; dir.rel = 'noopener';
-        links.append(view, show, dir);
-        if (s.phone) { var call = el('a', 'visit', 'Call'); call.href = 'tel:' + s.phone.replace(/[^\d+]/g, ''); links.appendChild(call); }
-
-        var went = el('div', 'went-row'); went.setAttribute('data-tally-row', id);
-        var cnt = el('div', 'went-count'); cnt.setAttribute('aria-live', 'polite');
-        cnt.append(el('span', 'went-num', '–'), el('span', 'went-label', 'people went here'));
-        var btn = el('button', 'went-btn', 'I went here'); btn.type = 'button'; btn.setAttribute('data-went', id);
-        went.append(cnt, btn, el('p', 'went-msg'));
-
-        var rateHost = el('div', 'rate-host'); rateHost.setAttribute('data-rate-host', id);
-        body.append(el('h2', '', s.name), tags, el('p', 'addr', s.addr), metaRow);
-        var detail = cfg.detail ? cfg.detail(s) : '';
-        if (detail) body.appendChild(el('p', 'shop-detail', detail));
-        body.append(el('p', 'shop-src', 'Listed via ' + s.src), links, went, rateHost);
-        card.append(signal, body);
-        list.appendChild(card);
-        if (global.EcoReviews) global.EcoReviews.mount(rateHost, id, s.name, function () { return !!reported[id]; });
-      });
+      if (!chosen.length) { list.replaceChildren(el('p', 'empty-note', cfg.emptyMessage(v))); return; }
+      var ctx = orderContext();
+      list.replaceChildren.apply(list, chosen.map(function (s) { return decorate(s, ctx).card; }));
       updateAll();
     }
 
-    /* After a filter change, point the map at the nearest match. */
+    var orderTimer = 0;
+    function scheduleOrder() {
+      clearTimeout(orderTimer);
+      orderTimer = setTimeout(function () { rank(); renderSites(); }, 250);
+    }
+
+    /* After a filter change, point the map at the nearest match to the visitor. */
     function focusFirstMatch() {
       var c = filtered();
-      if (c[0]) showSite(c[0]);
+      if (c.length) showSite(nearestOf(c));
     }
 
     /* ---------- events ---------- */
@@ -288,11 +383,24 @@
         if (s) { showSite(s); mapFrame.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
         return;
       }
+      var msgBtn = e.target.closest('.msg-btn');
+      if (msgBtn) { EcoClientele.openMessage(msgBtn.getAttribute('data-site'), msgBtn.getAttribute('data-name')); return; }
+      var claimBtn = e.target.closest('.perk-claim');
+      if (claimBtn) { claimDiscount(claimBtn); return; }
       var went = e.target.closest('.went-btn');
       if (went) toggleVisit(went.getAttribute('data-went'));
     });
 
-    $('showNearest').onclick = function () { var c = filtered(); if (c[0]) showSite(c[0]); else statusEl.textContent = 'No listed match for these filters.'; };
+    function claimDiscount(btn) {
+      var id = btn.getAttribute('data-site'), note = btn.parentNode.querySelector('.perk-note');
+      if (!isMember()) { location.href = 'login.html?next=' + encodeURIComponent(cfg.page + location.search); return; }
+      note.textContent = ' Checking your badges…';
+      EcoClientele.myLevel().then(function (me) {
+        try { EcoClientele.claimVoucher(id, { uid: user.uid, name: me && me.name }, me ? me.level : 1); }
+        catch (err) { note.textContent = ' ' + err.message; }
+      });
+    }
+
     $('showAll').onclick = function () {
       mapFrame.src = 'https://www.google.com/maps?q=' + encodeURIComponent(cfg.exploreQuery(values()) + ' near ' + (located ? origin.lat + ',' + origin.lng : 'Calamba Laguna')) + '&output=embed';
       statusEl.textContent = cfg.exploreStatus;
@@ -301,21 +409,26 @@
       s.addEventListener('change', function () { renderSites(); focusFirstMatch(); });
     });
 
-    $('useLocation').onclick = function () {
-      var btn = this;
-      if (!navigator.geolocation) { statusEl.textContent = 'Geolocation is not supported by this browser. Showing the Calamba default area.'; return; }
-      btn.disabled = true; statusEl.textContent = 'Finding your location…';
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        located = true; origin = { lat: pos.coords.latitude, lng: pos.coords.longitude }; accuracy = pos.coords.accuracy;
-        btn.disabled = false; paintLocation(); rank(); renderSites(); focusFirstMatch();
-        statusEl.textContent = 'Distances updated from your location. Showing the nearest match.';
-      }, function (err) {
-        btn.disabled = false;
-        statusEl.textContent = err && err.code === 1
-          ? 'Location permission was denied. Showing the Calamba default area.'
-          : 'Could not get your location. Showing the Calamba default area.';
-      }, { enableHighAccuracy: false, timeout: 30000, maximumAge: 300000 });
-    };
+    /* ---------- location: asked for automatically, button only appears if it did not work ---------- */
+    function applyPosition(pos) {
+      located = true; origin = { lat: pos.coords.latitude, lng: pos.coords.longitude }; accuracy = pos.coords.accuracy;
+      paintLocation(); rank(); renderSites(); focusFirstMatch();
+      statusEl.textContent = 'Distances updated from your current location. The map shows the nearest match.';
+    }
+    function locationFailed(err) {
+      var b = $('useLocation'); if (b) b.disabled = false;
+      statusEl.textContent = err && err.code === 1
+        ? 'Location is blocked, so distances use the Calamba default area. Allow location for this site in your browser, then tap Use my location.'
+        : 'Could not get your location, so distances use the Calamba default area.';
+    }
+    function locate() {
+      var b = $('useLocation');
+      if (!navigator.geolocation) { statusEl.textContent = 'This browser cannot share its location. Distances use the Calamba default area.'; return; }
+      if (b) b.disabled = true;
+      statusEl.textContent = 'Finding your location…';
+      navigator.geolocation.getCurrentPosition(function (pos) { if (b) b.disabled = false; applyPosition(pos); }, locationFailed, { enableHighAccuracy: false, timeout: 30000, maximumAge: 300000 });
+    }
+    $('useLocation').onclick = locate;
 
     /* ---------- preset filters from the URL (the explorer sends these) ---------- */
     (function presetFilters() {
@@ -327,6 +440,12 @@
     })();
 
     /* ---------- boot ---------- */
+    if (global.EcoClientele) {
+      var perksHost = meta.parentNode;
+      perksHost.insertBefore(EcoClientele.perksPanel(), meta);
+      EcoClientele.onChange(scheduleOrder);
+    }
+    document.addEventListener('ecotekk:rating', scheduleOrder);
     paintLocation();
     rank();
     renderSites();
@@ -335,9 +454,16 @@
     if (auth) {
       auth.onAuthStateChanged(function (u) {
         user = u || null; reported = {}; notes = {};
-        updateAll(); checkReported();
+        updateAll(); checkReported(); renderSites();
         if (global.EcoReviews) global.EcoReviews.refreshAuth();
       });
+    }
+    if (!located) {
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then(function (r) {
+          if (r.state === 'denied') locationFailed({ code: 1 }); else locate();
+        }).catch(locate);
+      } else locate();
     }
   }
 

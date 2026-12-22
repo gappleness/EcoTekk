@@ -116,6 +116,8 @@
     return false;
   }
 
+  if (window.EcoClientele) EcoClientele.registerListings('shop', SHOPS, 'shop-');
+  if (!document.getElementById('sitesList')) return;   // data-only load (shop.html, clientele.html)
   EcoTracker.init({
     sites: SHOPS,
     page: 'techhelp.html',
@@ -123,7 +125,7 @@
     tallyPrefix: 'shop-',
     noun: 'shop', nounPlural: 'shops',
     defaultHint: 'Showing shops near Calamba, Laguna (default area). Use your location for distances from where you are.',
-    locatedHint: 'Open a shop in Maps or get directions.',
+    locatedHint: 'The map shows the nearest match; use Show on map on any card to look at another.',
     metaTail: 'call ahead to confirm hours, prices and your exact device',
     exploreStatus: 'Searching Maps for repair shops nearby; results may differ from the listings below',
     exploreQuery: function (v) {

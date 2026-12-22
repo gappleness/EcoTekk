@@ -126,6 +126,8 @@
 
   function has(arr, v) { return Array.isArray(arr) && arr.indexOf(v) !== -1; }
 
+  if (window.EcoClientele) EcoClientele.registerListings('dropoff', SITES, 'dropoff-');
+  if (!document.getElementById('sitesList')) return;   // data-only load (shop.html, clientele.html)
   EcoTracker.init({
     sites: SITES,
     page: 'ewaste.html',
@@ -133,7 +135,7 @@
     tallyPrefix: 'dropoff-',
     noun: 'drop-off', nounPlural: 'drop-offs',
     defaultHint: 'Showing sites near Calamba, Laguna (default area). Use your location for distances from where you are.',
-    locatedHint: 'Open a site in Maps or get directions.',
+    locatedHint: 'The map shows the nearest match; use Show on map on any card to look at another.',
     metaTail: 'call ahead to confirm accepted materials',
     exploreStatus: 'Searching Maps for nearby e-waste facilities; results may differ from the listings below',
     exploreQuery: function (v) { return TYPE_QUERY[v.type] || 'e-waste recycling'; },

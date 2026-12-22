@@ -26,35 +26,25 @@
       <div class="hub-head" data-reveal>
         <span class="et-eyebrow">Repair &amp; recycle</span>
         <h1 id="hub-title">What do you want to do with it?</h1>
-        <p class="et-lead">Pick one. We’ll take you to the right list, near Calamba or near you.</p>
+        <p class="et-lead">Pick one. The list opens with distances measured from where you are.</p>
       </div>
-      <div class="hub-choices" role="radiogroup" aria-label="What do you want to do?" data-reveal>
-        <button type="button" class="hub-card" role="radio" aria-checked="false" data-choice="repair">
+      <div class="hub-choices" aria-label="What do you want to do?" data-reveal>
+        <a class="hub-card" href="techhelp.html">
           <strong>Get it repaired</strong>
           <span>Repair shops and brand service centers, filtered by device and brand.</span>
-        </button>
-        <button type="button" class="hub-card" role="radio" aria-checked="false" data-choice="recycle">
+        </a>
+        <a class="hub-card" href="ewaste.html">
           <strong>Drop it off for recycling</strong>
           <span>E-waste drop-offs filtered by what they accept and how much you’re bringing.</span>
-        </button>
+        </a>
         <a class="hub-card hub-ai" href="explore.html" id="hubAI">
           <strong>I’m not sure</strong>
           <span>Tell the Device explorer what’s wrong. It gives safe first checks and sends you to the right list.</span>
         </a>
       </div>
-      <div class="hub-where" id="hubWhere" hidden>
-        <h2 id="hubWhereTitle">Where should we look?</h2>
-        <div class="et-actions">
-          <button type="button" id="locateBtn" class="et-btn">Use my location</button>
-          <a id="browseLink" class="et-btn ghost" href="techhelp.html?fallback=1">Browse near Calamba instead</a>
-        </div>
-        <p class="et-note">Location is requested only when you tap “Use my location”.</p>
-        <p id="geoError" class="empty-note" role="alert" style="margin-top:12px;display:none;"></p>
-      </div>
     </div>
   </section>
 </main>
-<div class="loading-screen" id="loadingScreen" aria-live="polite"><div class="spinner" role="status"></div><h2>Finding nearby options…</h2><p>Checking your location and preparing the list.</p></div>
 <footer class="et-footer">
   <div class="et-container">
     <div class="footer-inner">
@@ -69,44 +59,5 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=20261206"></script>
 <script src="auth.js?v=20261206-profile1"></script>
-<script>
-(function () {
-  var cards = document.querySelectorAll('.hub-card[data-choice]'), where = document.getElementById('hubWhere');
-  var btn = document.getElementById('locateBtn'), loading = document.getElementById('loadingScreen'), errEl = document.getElementById('geoError');
-  var browse = document.getElementById('browseLink'), title = document.getElementById('hubWhereTitle');
-  var DEST = { repair: 'techhelp.html', recycle: 'ewaste.html' }, choice = '';
-  function pick(c) {
-    choice = c;
-    cards.forEach(function (x) { var on = x.getAttribute('data-choice') === c; x.setAttribute('aria-checked', String(on)); x.classList.toggle('is-on', on); });
-    browse.href = DEST[c] + '?fallback=1';
-    title.textContent = c === 'repair' ? 'Where should we look for repair shops?' : 'Where should we look for drop-offs?';
-    where.hidden = false; errEl.style.display = 'none';
-    if (where.scrollIntoView) where.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-  cards.forEach(function (x) { x.addEventListener('click', function () { pick(x.getAttribute('data-choice')); }); });
-  function showError(msg) { loading.classList.remove('active'); btn.disabled = false; errEl.style.display = 'block'; errEl.textContent = msg; }
-  btn.addEventListener('click', function () {
-    if (!choice) return;
-    errEl.style.display = 'none';
-    if (!navigator.geolocation) { showError('Geolocation is not supported by your browser. You can still browse near Calamba, Laguna.'); return; }
-    btn.disabled = true; loading.classList.add('active');
-    var started = Date.now();
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      var wait = Math.max(0, 1200 - (Date.now() - started));
-      setTimeout(function () { location.href = DEST[choice] + '?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude); }, wait);
-    }, function (err) {
-      var wait = Math.max(0, 1200 - (Date.now() - started));
-      setTimeout(function () {
-        var msg = 'Could not get your location. ';
-        if (err.code === 1) msg += 'Permission was denied. Check your browser’s site settings, or browse near Calamba instead.';
-        else if (err.code === 2) msg += 'Position unavailable. Check your device’s location services, or browse near Calamba instead.';
-        else if (err.code === 3) msg += 'The request timed out. Try again, or browse near Calamba instead.';
-        else msg += err.message || 'Unknown error.';
-        showError(msg);
-      }, wait);
-    }, { enableHighAccuracy: false, timeout: 30000, maximumAge: 300000 });
-  });
-})();
-</script>
 <script src="experience.js?v=20261206" defer></script>
 </body></html>

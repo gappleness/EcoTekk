@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#0B2E21">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="stylesheet" href="stylesheet.css?v=20261206">
+  <link rel="stylesheet" href="clientele.css?v=20261216">
   <link rel="stylesheet" href="experience.css?v=20261206">
   
   <link rel="stylesheet" href="troubleshoot.css?v=20261206">
@@ -112,9 +113,22 @@
 <div class="et-resolve-actions">
 <button class="et-resolve-btn" id="et-resolve-yes" type="button" aria-pressed="false">Yes, it’s fixed</button>
 <button class="et-resolve-btn" id="et-resolve-no" type="button" aria-pressed="false">Not yet</button>
-<a class="et-resolve-ask" id="et-resolve-ask" href="forum.html">Ask the community</a>
 </div>
 <p class="et-small" id="et-resolve-status" role="status" aria-live="polite"></p>
+<div class="rs-next" id="et-resolve-yes-panel" hidden>
+<h3>Glad it’s sorted. Help the next person.</h3>
+<p class="et-small">Posting what worked in the community earns XP toward your badges, and the badges now unlock discounts at Spotlight repair shops.</p>
+<div class="rs-actions"><a class="et-btn" id="et-resolve-share" href="forum.html">Share what worked</a></div>
+</div>
+<div class="rs-next" id="et-resolve-next" hidden>
+<h3>Still not working? Here is what to do next.</h3>
+<div class="rs-actions">
+<a class="et-btn" id="et-next-repair" href="techhelp.html">Find a repair shop for this device <span aria-hidden="true">→</span></a>
+<a class="et-btn ghost" id="et-next-recycle" href="ewaste.html">Find a drop-off instead <span aria-hidden="true">→</span></a>
+<a class="et-btn ghost" id="et-next-checklist" href="checklist.html">Open preparation checklist <span aria-hidden="true">→</span></a>
+<a class="et-resolve-ask" id="et-resolve-ask" href="forum.html">Ask the community</a>
+</div>
+</div>
 </section>
 </div>
     </div>
@@ -137,9 +151,10 @@
 <script src="activity.js?v=20261206"></script>
 <script src="content.js?v=20261206" defer></script>
 <script src="troubleshoot.js?v=20261206" defer></script>
+<script src="videos.js?v=20261216" defer></script>
 <script src="device-database.js?v=20261206" defer></script>
 <script src="experience.js?v=20261206" defer></script>
-<script src="resolve.js?v=20261206" defer></script>
+<script src="resolve.js?v=20261216" defer></script>
 <script>
 
 /* Community pulse: live "how many people have this issue" counter (Firestore).

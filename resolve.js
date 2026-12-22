@@ -1,6 +1,9 @@
 /* EcoTekk "Did this fix it?" (explore.html).
-   After someone tries the steps for a topic, members can say whether it fixed the problem. The answers feed the
-   resolved statistics on admin.html. Guests can see the card but not answer.
+   After someone tries the steps for a topic, they say whether it fixed the problem. Members' answers are saved and feed
+   the resolved statistics on admin.html. Guests can answer too, but theirs is not saved.
+   "Not yet" reveals what to do next: repair shop, drop-off, preparation checklist, ask the community. Those used to be
+   shown before anyone knew whether the steps worked (planner.js now only hands over the links). "Yes" invites the
+   person to share what worked, which earns community XP.
 
    Data: resolutions/{uid}__{caseId} = { uid, caseId, category, device, resolved, createdAt, updatedAt }
    One answer per member per topic; they can change it later. */
@@ -13,6 +16,11 @@
   var topicEl = document.getElementById('et-resolve-topic');
   var yes = document.getElementById('et-resolve-yes'), no = document.getElementById('et-resolve-no');
   var ask = document.getElementById('et-resolve-ask'), statusEl = document.getElementById('et-resolve-status');
+  var nextBox = document.getElementById('et-resolve-next'), yesBox = document.getElementById('et-resolve-yes-panel');
+  var share = document.getElementById('et-resolve-share');
+  var nRepair = document.getElementById('et-next-repair'), nRecycle = document.getElementById('et-next-recycle'), nList = document.getElementById('et-next-checklist');
+  var plan = null;    // { repairUrl, recycleUrl, checklistUrl } sent by planner.js
+  document.addEventListener('ecotekk:plan', function (e) { plan = e.detail; sync(); });
 
   var db = null, auth = null, user = null;
   try { if (window.firebase && firebase.apps && firebase.apps.length) { db = firebase.firestore(); auth = firebase.auth(); } } catch (e) { db = null; }
@@ -26,7 +34,9 @@
     yes.setAttribute('aria-pressed', answer === true ? 'true' : 'false');
     no.setAttribute('aria-pressed', answer === false ? 'true' : 'false');
     yes.classList.toggle('on', answer === true); no.classList.toggle('on', answer === false);
-    yes.disabled = no.disabled = busy || !db;
+    yes.disabled = no.disabled = busy;
+    nextBox.hidden = answer !== false; yesBox.hidden = answer !== true;
+    if (plan) { nRepair.href = plan.repairUrl; nRecycle.href = plan.recycleUrl; nList.href = plan.checklistUrl; }
     var opt = caseSel.options[caseSel.selectedIndex];
     topicEl.textContent = opt && opt.value ? opt.text : '';
     var q = new URLSearchParams(); q.set('new', '1');
@@ -34,6 +44,7 @@
     if (val('category')) q.set('category', val('category'));
     if (opt && opt.value) q.set('topic', opt.text.slice(0, 80));
     ask.href = 'forum.html?' + q.toString();
+    if (share) share.href = 'forum.html?' + q.toString();
   }
 
   function load() {
@@ -50,17 +61,24 @@
 
   function sync() {
     var id = safeId(caseSel.value);
-    if (id === currentId) { paint(); return; }
-    currentId = id; statusEl.textContent = '';
-    card.hidden = !id;
-    if (!id) return;
+    if (id === currentId) { card.hidden = !id || val('category') === 'reuse'; paint(); return; }
+    currentId = id; statusEl.textContent = ''; answer = null;
+    card.hidden = !id || val('category') === 'reuse';   // Reuse topics have nothing to "fix"
+    if (card.hidden) { paint(); return; }
     statusEl.textContent = member() ? '' : (user ? 'Guests can view but not answer. Sign in to tell us how it went.' : 'Sign in to tell us how it went.');
     load();
   }
 
   function save(value) {
-    if (!db || !currentId || busy) return;
-    if (!member()) { location.href = 'login.html?next=' + encodeURIComponent('explore.html' + location.search); return; }
+    if (!currentId || busy) return;
+    if (!member() || !db) {
+      // Not saved, but the person still gets the next step straight away.
+      answer = value; paint();
+      statusEl.textContent = '';
+      var a = document.createElement('a'); a.href = 'login.html?next=' + encodeURIComponent('explore.html' + location.search); a.textContent = 'Sign in';
+      statusEl.append(document.createTextNode('Your answer is not saved because you are not signed in. '), a, document.createTextNode(' to save it and earn XP.'));
+      return;
+    }
     var uid = user.uid, id = currentId, FV = firebase.firestore.FieldValue;
     var ref = db.collection('resolutions').doc(uid + '__' + id);
     busy = true; paint(); statusEl.textContent = 'Saving…';

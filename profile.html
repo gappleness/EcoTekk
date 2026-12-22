@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="experience.css?v=20261206">
   
   <link rel="stylesheet" href="badges.css?v=20261206-profile2">
+  <link rel="stylesheet" href="clientele.css?v=20261216">
   <link rel="stylesheet" href="profile-customization.css?v=20261207-split1">
   <link rel="stylesheet" href="ai-helper.css?v=20261206">
   <script src="theme.js?v=20261206"></script>
@@ -41,7 +42,23 @@
 <script src="activity.js?v=20261206"></script>
 <script src="badges.js?v=20261207-split1"></script>
 <script src="profile-customization.js?v=20261207-split1"></script>
+<script src="clientele.js?v=20261216"></script>
 <script src="profile.js?v=20261207-split1"></script>
+<script>
+/* Show what the badges are worth (discounts at Spotlight shops) once the profile has rendered. */
+(function () {
+  var root = document.getElementById('profileRoot'), done = false;
+  if (!root || !window.EcoClientele) return;
+  new MutationObserver(function () {
+    if (done || root.querySelector('.p-loading') || !root.children.length) return;
+    done = true;
+    var wrap = document.createElement('div'); wrap.style.marginTop = '18px'; wrap.append(EcoClientele.perksPanel());
+    wrap.firstChild.style.width = '100%';
+    var a = document.createElement('a'); a.className = 'et-btn'; a.href = 'techhelp.html'; a.textContent = 'See shops that take part'; a.style.marginTop = '8px'; wrap.firstChild.append(a);
+    root.append(wrap);
+  }).observe(root, { childList: true });
+})();
+</script>
 <script>EcoProfile.mount(document.getElementById('profileRoot'));</script>
 <script src="experience.js?v=20261206" defer></script>
 <script src="ai-helper.js?v=20261206" defer></script>
