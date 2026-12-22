@@ -1,15 +1,412 @@
 rules_version = '2';
 service cloud.firestore {
- match /databases/{database}/documents {
-  match /profiles/{uid} {
-   allow read: if request.auth != null && request.auth.uid == uid;
-   allow create: if request.auth != null && request.auth.uid == uid
-      && request.resource.data.keys().hasOnly(['name','email','createdAt'])
-      && request.resource.data.email == request.auth.token.email
-      && request.resource.data.name is string && request.resource.data.name.size() <= 80
-      && request.resource.data.createdAt == request.time;
-   allow update, delete: if false;
+  match /databases/{database}/documents {
+
+    /* ------------------------------------------------------------------
+       Helpers
+       - A MEMBER is a signed-in person with a real account (not a guest / anonymous session).
+       - An ADMIN is a member with a document at admins/{uid}. Admin documents can only be created by the
+         Firebase console (first admin) or by an existing admin from admin.html.
+       - A BANNED member has a document at bans/{uid} and can read but not write anything below.
+       ------------------------------------------------------------------ */
+    function signedIn() { return request.auth != null; }
+    function isMember() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function isAdmin() { return isMember() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function notBanned() { return !exists(/databases/$(database)/documents/bans/$(request.auth.uid)); }
+    function canWrite() { return isMember() && notBanned(); }
+    function safeId(id) { return id.matches('[a-z0-9_-]{1,60}'); }
+    // An admin who switched on "Max out my account" (admins/{uid}.maxed) counts as holding every certification badge,
+    // but only for their OWN cosmetic choices. Real badge documents are still staff-only and never self-awarded.
+    function maxedAdmin(uid) {
+      return isAdmin() && request.auth.uid == uid
+        && get(/databases/$(database)/documents/admins/$(uid)).data.get('maxed', false) == true;
+    }
+    function ownsCert(uid, certId) {
+      return exists(/databases/$(database)/documents/userStats/$(uid)/certs/$(certId)) || maxedAdmin(uid);
+    }
+    function validPublicProfile(uid) {
+      return request.resource.data.keys().hasOnly(['name','banner','frame','border','nameEffect','nameColor','accentColor','updatedAt'])
+        && request.resource.data.keys().hasAll(['name','banner','frame','border','nameEffect','nameColor','accentColor','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 80
+        && request.resource.data.banner in ['forest','reviewer','tech-guide','admin-royal','admin-obsidian','admin-celestial','admin-evergreen']
+        && request.resource.data.frame in ['plain','reviewer','tech-guide','admin-royal','admin-obsidian','admin-celestial']
+        && request.resource.data.border in ['plain','reviewer','tech-guide','admin-royal','admin-obsidian','admin-celestial']
+        && request.resource.data.nameEffect in ['none','custom-spectrum','reviewer','tech-guide','admin-royal','admin-obsidian','admin-celestial']
+        && request.resource.data.nameColor is string && request.resource.data.nameColor.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.accentColor is string && request.resource.data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && (request.resource.data.banner in ['admin-royal','admin-obsidian','admin-celestial','admin-evergreen'] ? isAdmin() : true)
+        && (request.resource.data.frame in ['admin-royal','admin-obsidian','admin-celestial'] ? isAdmin() : true)
+        && (request.resource.data.border in ['admin-royal','admin-obsidian','admin-celestial'] ? isAdmin() : true)
+        && (request.resource.data.nameEffect in ['admin-royal','admin-obsidian','admin-celestial'] ? isAdmin() : true)
+        && (request.resource.data.banner != 'reviewer' || ownsCert(uid, 'reviewer'))
+        && (request.resource.data.frame != 'reviewer' || ownsCert(uid, 'reviewer'))
+        && (request.resource.data.border != 'reviewer' || ownsCert(uid, 'reviewer'))
+        && (request.resource.data.nameEffect != 'reviewer' || ownsCert(uid, 'reviewer'))
+        && (request.resource.data.banner != 'tech-guide' || ownsCert(uid, 'helper'))
+        && (request.resource.data.frame != 'tech-guide' || ownsCert(uid, 'helper'))
+        && (request.resource.data.border != 'tech-guide' || ownsCert(uid, 'helper'))
+        && (request.resource.data.nameEffect != 'tech-guide' || ownsCert(uid, 'helper'))
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    /* ---------- profiles ---------- */
+    match /profiles/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      // Admins can read every profile (admin.html > Members).
+      allow get, list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','email','createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    /* ---------- public member profiles and badge-unlocked cosmetics ---------- */
+    match /publicProfiles/{uid} {
+      // Only public display names and cosmetic selections live here. Email and private account data stay in profiles/{uid}.
+      allow get: if true;
+      allow list: if false;
+      allow create: if canWrite() && request.auth.uid == uid && validPublicProfile(uid);
+      allow update: if canWrite() && request.auth.uid == uid && validPublicProfile(uid);
+      allow delete: if false;
+    }
+
+    /* ---------- roles ---------- */
+    match /admins/{uid} {
+      allow get: if true;      // public role marker so community posts/comments can display an Admin badge
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['createdAt','by'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.by == request.auth.uid;
+      allow delete: if isAdmin() && request.auth.uid != uid;    // an admin cannot remove themselves
+      // An admin can switch the "maxed out" display on or off for THEIR OWN account, and nothing else.
+      allow update: if isAdmin() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['maxed'])
+        && request.resource.data.maxed is bool;
+    }
+
+    match /bans/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if isAdmin();
+      allow create: if isAdmin() && request.auth.uid != uid
+        && !exists(/databases/$(database)/documents/admins/$(uid))
+        && request.resource.data.keys().hasOnly(['createdAt','by','reason'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 200;
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    /* ---------- "I have this issue too" / "I went here" tallies ----------
+       Anyone can read a count. Only MEMBERS add 1 once per topic (guests are view-only), and can undo their
+       own +1. The count change and the per-user marker must be written in the same batch. */
+    match /issueReports/{caseId} {
+      allow read: if safeId(caseId);
+      allow list: if isAdmin();
+
+      allow create: if canWrite()
+        && safeId(caseId)
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == 1
+        && existsAfter(/databases/$(database)/documents/issueReports/$(caseId)/reporters/$(request.auth.uid));
+
+      allow update: if canWrite()
+        && request.resource.data.keys().hasOnly(['count'])
+        && (
+          (request.resource.data.count == resource.data.count + 1
+            && existsAfter(/databases/$(database)/documents/issueReports/$(caseId)/reporters/$(request.auth.uid))
+            && !exists(/databases/$(database)/documents/issueReports/$(caseId)/reporters/$(request.auth.uid)))
+          ||
+          (resource.data.count >= 1
+            && request.resource.data.count == resource.data.count - 1
+            && exists(/databases/$(database)/documents/issueReports/$(caseId)/reporters/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/issueReports/$(caseId)/reporters/$(request.auth.uid)))
+        );
+
+      allow delete: if false;
+
+      match /reporters/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow create: if canWrite() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow list, update: if false;
+        allow delete: if canWrite() && request.auth.uid == uid
+          && getAfter(/databases/$(database)/documents/issueReports/$(caseId)).data.count
+             == get(/databases/$(database)/documents/issueReports/$(caseId)).data.count - 1;
+      }
+    }
+
+    /* ---------- ratings + optional comments (drop-offs and repair shops) ----------
+       placeRatings/{placeId} holds the running total (sum, count). The id is the same one the "I went here"
+       tally uses (dropoff-... / shop-...). Only a member who counted a visit can rate that place, and the
+       total can only change by exactly the rating being added or edited in the same batch.
+       Reviews are public to read; only admins can delete one (and then fix the total). */
+    function wentHere(placeId) {
+      return exists(/databases/$(database)/documents/issueReports/$(placeId)/reporters/$(request.auth.uid));
+    }
+    function approvalDoc(placeId, authorUid) {
+      return /databases/$(database)/documents/placeRatings/$(placeId)/reviews/$(authorUid)/approvals/$(request.auth.uid);
+    }
+    function approvalCredit(authorUid, placeId, voterUid) {
+      return /databases/$(database)/documents/userStats/$(authorUid)/approvals/$(placeId + '__' + voterUid);
+    }
+    function myReview(placeId) {
+      return /databases/$(database)/documents/placeRatings/$(placeId)/reviews/$(request.auth.uid);
+    }
+    match /placeRatings/{placeId} {
+      allow read: if safeId(placeId);
+
+      allow create: if canWrite() && safeId(placeId) && wentHere(placeId)
+        && request.resource.data.keys().hasOnly(['sum','count'])
+        && request.resource.data.count == 1
+        && existsAfter(myReview(placeId))
+        && request.resource.data.sum == getAfter(myReview(placeId)).data.rating;
+
+      allow update: if canWrite() && wentHere(placeId)
+        && request.resource.data.keys().hasOnly(['sum','count'])
+        && existsAfter(myReview(placeId))
+        && (
+          // first rating from this member
+          (!exists(myReview(placeId))
+            && request.resource.data.count == resource.data.count + 1
+            && request.resource.data.sum == resource.data.sum + getAfter(myReview(placeId)).data.rating)
+          ||
+          // editing their own rating
+          (exists(myReview(placeId))
+            && request.resource.data.count == resource.data.count
+            && request.resource.data.sum == resource.data.sum + getAfter(myReview(placeId)).data.rating - get(myReview(placeId)).data.rating)
+        );
+
+      // Admin moderation: fix the total after removing a review.
+      allow update: if isAdmin() && request.resource.data.keys().hasOnly(['sum','count'])
+        && request.resource.data.count >= 0 && request.resource.data.sum >= 0;
+
+      allow delete: if false;
+
+      match /reviews/{uid} {
+        allow read: if true;
+        allow create: if canWrite() && request.auth.uid == uid && wentHere(placeId)
+          && request.resource.data.keys().hasOnly(['rating','comment','name','createdAt','updatedAt'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if canWrite() && request.auth.uid == uid && wentHere(placeId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating','comment','name','updatedAt'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.updatedAt == request.time;
+        // Approving someone else's review: a member (never the author) moves the review's `approvals` counter by exactly
+        // +1 / -1, in the same batch that creates / deletes their approval marker and the author's credit.
+        allow update: if canWrite() && request.auth.uid != uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvals'])
+          && request.resource.data.approvals is int
+          && (
+            (request.resource.data.approvals == resource.data.get('approvals', 0) + 1
+              && !exists(approvalDoc(placeId, uid))
+              && existsAfter(approvalDoc(placeId, uid)))
+            ||
+            (resource.data.get('approvals', 0) >= 1
+              && request.resource.data.approvals == resource.data.get('approvals', 0) - 1
+              && exists(approvalDoc(placeId, uid))
+              && !existsAfter(approvalDoc(placeId, uid)))
+          );
+        allow delete: if isAdmin();
+
+        // One marker per approving member: placeRatings/{placeId}/reviews/{authorUid}/approvals/{voterUid}
+        match /approvals/{voterUid} {
+          allow get: if signedIn() && request.auth.uid == voterUid;
+          allow list: if false;
+          allow create: if canWrite() && request.auth.uid == voterUid && voterUid != uid
+            && request.resource.data.keys().hasOnly(['createdAt'])
+            && request.resource.data.createdAt == request.time
+            && existsAfter(approvalCredit(uid, placeId, voterUid));
+          allow update: if false;
+          allow delete: if canWrite() && request.auth.uid == voterUid
+            && !existsAfter(approvalCredit(uid, placeId, voterUid));
+        }
+      }
+    }
+    // Lets admin.html list recent reviews across all places (collection-group query).
+    match /{path=**}/reviews/{rid} {
+      allow read: if isAdmin();
+    }
+
+    /* ---------- "Did this fix it?" (explore.html) ----------
+       One answer per member per topic, id = <uid>__<caseId>. Admins read them for the resolved statistics. */
+    match /resolutions/{rid} {
+      allow get: if signedIn() && rid.matches(request.auth.uid + '__.*');
+      allow list: if isAdmin();
+      allow create: if canWrite()
+        && rid == request.auth.uid + '__' + request.resource.data.caseId
+        && request.resource.data.keys().hasOnly(['uid','caseId','category','device','resolved','createdAt','updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && safeId(request.resource.data.caseId)
+        && request.resource.data.category is string && request.resource.data.category.size() <= 40
+        && request.resource.data.device is string && request.resource.data.device.size() <= 40
+        && request.resource.data.resolved is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if canWrite() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved','updatedAt'])
+        && request.resource.data.resolved is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    /* ---------- community forum ---------- */
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if canWrite()
+        && request.resource.data.keys().hasOnly(['title','body','device','category','authorUid','authorName','createdAt','solved'])
+        && request.resource.data.title is string && request.resource.data.title.size() >= 5 && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() >= 1 && request.resource.data.body.size() <= 2000
+        && request.resource.data.device is string && request.resource.data.device.size() <= 40
+        && request.resource.data.category is string && request.resource.data.category.size() <= 40
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string && request.resource.data.authorName.size() <= 80
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.solved == false;
+      // The author can only flip "solved". Admins can too.
+      allow update: if (canWrite() && resource.data.authorUid == request.auth.uid || isAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solved'])
+        && request.resource.data.solved is bool;
+      allow delete: if signedIn() && (resource.data.authorUid == request.auth.uid || isAdmin());
+
+      match /replies/{replyId} {
+        allow read: if true;
+        allow create: if canWrite()
+          && request.resource.data.keys().hasOnly(['body','authorUid','authorName','createdAt','helpful'])
+          && request.resource.data.body is string && request.resource.data.body.size() >= 1 && request.resource.data.body.size() <= 1500
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.authorName is string && request.resource.data.authorName.size() <= 80
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.helpful == false;
+        // Only the person who asked can mark a reply helpful (one way, never their own reply), and the matching
+        // "credit" must be written in the same batch. That credit is what the "helped n people" badge counts.
+        allow update: if canWrite()
+          && get(/databases/$(database)/documents/posts/$(postId)).data.authorUid == request.auth.uid
+          && resource.data.authorUid != request.auth.uid
+          && resource.data.helpful == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpful'])
+          && request.resource.data.helpful == true
+          && existsAfter(/databases/$(database)/documents/userStats/$(resource.data.authorUid)/credits/$(postId + '_' + replyId));
+        allow delete: if signedIn() && (resource.data.authorUid == request.auth.uid || isAdmin());
+      }
+    }
+
+    /* ---------- badges ----------
+       A credit means "the person who asked said this member's reply helped". Counting a member's credits gives
+       the "helped n people" number. Credits are public to read; nobody can edit them. */
+    match /userStats/{uid}/credits/{creditId} {
+      allow read: if true;
+      allow create: if canWrite()
+        && request.resource.data.keys().hasOnly(['postId','replyId','createdAt'])
+        && request.resource.data.createdAt == request.time
+        && creditId == request.resource.data.postId + '_' + request.resource.data.replyId
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.authorUid == request.auth.uid
+        && uid != request.auth.uid
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)/replies/$(request.resource.data.replyId)).data.authorUid == uid
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)/replies/$(request.resource.data.replyId)).data.helpful == false
+        && getAfter(/databases/$(database)/documents/posts/$(request.resource.data.postId)/replies/$(request.resource.data.replyId)).data.helpful == true;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- review approvals (credits) ----------
+       userStats/{authorUid}/approvals/{placeId}__{voterUid}: "this member approved your review of that place".
+       Written by the VOTER in the same batch as the approval marker and the review's counter, never for their own
+       review. Counting them gives "n people approved your reviews" (profile XP + the Certified Reviewer track). */
+    match /userStats/{uid}/approvals/{creditId} {
+      allow read: if true;
+      allow create: if canWrite() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['placeId','voterUid','createdAt'])
+        && request.resource.data.voterUid == request.auth.uid
+        && safeId(request.resource.data.placeId)
+        && creditId == request.resource.data.placeId + '__' + request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/placeRatings/$(request.resource.data.placeId)/reviews/$(uid))
+        && existsAfter(/databases/$(database)/documents/placeRatings/$(request.resource.data.placeId)/reviews/$(uid)/approvals/$(request.auth.uid));
+      allow update: if false;
+      // The voter can take their approval back (the marker is deleted in the same batch); admins can clean up.
+      allow delete: if (canWrite() && creditId.matches('.*__' + request.auth.uid)
+          && !existsAfter(/databases/$(database)/documents/placeRatings/$(resource.data.placeId)/reviews/$(uid)/approvals/$(request.auth.uid)))
+        || isAdmin();
+    }
+
+    /* ---------- "reviews written" marker ----------
+       userStats/{uid}/reviewed/{placeId}: written by the reviewer together with their review (profile XP). */
+    match /userStats/{uid}/reviewed/{placeId} {
+      allow read: if true;
+      allow create: if canWrite() && request.auth.uid == uid && safeId(placeId)
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/placeRatings/$(placeId)/reviews/$(uid));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- certification badges ----------
+       userStats/{uid}/certs/{certId} is the badge itself. Only staff can create or remove it, never for themselves,
+       and only by approving a pending request in the same batch. Anyone can read it (badges show next to names). */
+    function certIdOk(id) { return id in ['reviewer', 'helper']; }
+    match /userStats/{uid}/certs/{certId} {
+      allow read: if true;
+      allow create: if isAdmin() && uid != request.auth.uid && certIdOk(certId)
+        && request.resource.data.keys().hasOnly(['certId','by','createdAt'])
+        && request.resource.data.certId == certId
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/certRequests/$(uid + '_' + certId)).data.status == 'pending'
+        && getAfter(/databases/$(database)/documents/certRequests/$(uid + '_' + certId)).data.status == 'approved';
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /* certRequests/{uid}_{certId}: the automatic "please review me" request a member's profile sends once they pass the
+       milestone. Staff approve or decline from admin.html > Certifications. A member can read their own request and
+       ask again after a decline; they can never approve themselves. */
+    match /certRequests/{reqId} {
+      allow get: if signedIn() && reqId.matches(request.auth.uid + '_.*') || isAdmin();
+      allow list: if isAdmin();
+      allow create: if canWrite()
+        && request.resource.data.keys().hasOnly(['uid','name','certId','status','snapshot','createdAt','updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && certIdOk(request.resource.data.certId)
+        && reqId == request.auth.uid + '_' + request.resource.data.certId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.snapshot is map
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && !exists(/databases/$(database)/documents/userStats/$(request.auth.uid)/certs/$(request.resource.data.certId));
+      // Member: ask for another look after a decline (status declined -> pending, fresh snapshot).
+      allow update: if canWrite() && resource.data.uid == request.auth.uid
+        && resource.data.status == 'declined'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','snapshot','updatedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.snapshot is map
+        && request.resource.data.updatedAt == request.time;
+      // Staff: decide (never on their own request).
+      allow update: if isAdmin() && resource.data.uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','decidedBy','decidedAt','updatedAt'])
+        && request.resource.data.status in ['approved','declined','revoked']
+        && request.resource.data.decidedBy == request.auth.uid
+        && request.resource.data.decidedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200));
+      allow delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
   }
-  match /{document=**} { allow read, write: if false; }
- }
 }
