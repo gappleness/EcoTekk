@@ -1,13 +1,24 @@
 /* EcoTekk video walkthroughs for the Device Explorer (explore.html).
 
-   One entry per troubleshooting guide in troubleshoot.js. Paste a YouTube link (watch, youtu.be, shorts or embed) or the
-   11-character video id between the quotes. An entry can also be { url: '...', title: 'Shown on the play button' }.
-   Entries left empty show a "Find video walkthroughs on YouTube" button that searches for that problem, brand and model,
-   so nothing looks broken while videos are being picked.
+   ZERO-EFFORT MODE (recommended)
+   1. Google Cloud console > create a project > enable "YouTube Data API v3" > Credentials > Create API key.
+   2. Restrict the key to "HTTP referrers" = your site's address (a key in a web page is public, so the restriction is
+      what protects it), and to the YouTube Data API only.
+   3. Paste the key into apiKey below.
+   Every guide then looks up an embeddable video for its exact problem + brand + model (safe-search strict) and caches
+   the answer in the visitor's browser for 14 days. The free quota covers roughly 100 new searches a day.
 
-   Pick videos that (a) match the guide's safety advice (never one that tells people to puncture or press a swollen
-   battery, for example), (b) allow embedding, and (c) are not tied to one phone model unless that is the point. */
+   HAND-PICKED VIDEOS (always win over the automatic pick)
+   Paste a YouTube link (watch, youtu.be, shorts or embed) or the 11-character id between the quotes, or use
+   { url: '...', title: 'Play button text', credit: 'Channel name' }.
+
+   SAFETY TOPICS (manualOnly)
+   Guides listed in manualOnly never get an automatic video, because a search can surface videos that show unsafe
+   methods (a heat gun on a swollen battery, for example). Give them a hand-picked video or leave them on the
+   "search YouTube" button. */
 window.EcoVideos = {
+  apiKey: '',
+  manualOnly: ['phone-battery-swollen', 'phone-liquid', 'phone-overheat', 'phone-body-damage'],
   'phone-battery-swollen': '',
   'phone-screen-cracked': '',
   'phone-body-damage': '',
@@ -24,8 +35,4 @@ window.EcoVideos = {
   'phone-network': '',
   'phone-locked': '',
   'phone-sell': '',
-  'phone-charge': '',
-  'phone-dead': '',
-  'phone-screen': '',
-  'phone-software': '',
 };

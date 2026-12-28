@@ -1,5 +1,5 @@
 /* EcoTekk business dashboard (clientele.html). DEMO: all data comes from clientele.js (localStorage).
-   Tabs: Listing · Spotlight · Messages · Badge discounts. Separate from the community profile page on purpose. */
+   Tabs: Listing · Spearhead · Messages · Badge discounts. Separate from the community profile page on purpose. */
 (function () {
   'use strict';
   var C = window.EcoClientele;
@@ -52,18 +52,19 @@
       var sel = el('select'); owned.forEach(function (r) { var o = el('option', '', r.name); o.value = r.id; if (r.id === activeId) o.selected = true; sel.append(o); });
       sel.onchange = function () { activeId = sel.value; render(); }; bar.append(field('Listing', sel));
     }
-    bar.append(el('span', 'cl-pill ' + (C.isSpotlight(rec.id) ? 'gold' : ''), C.isSpotlight(rec.id) ? 'Spotlight active' : 'Free listing'));
+    bar.append(el('span', 'cl-pill ' + (C.isSpotlight(rec.id) ? 'gold' : ''), C.isSpotlight(rec.id) ? 'Spearhead active' : 'Free listing'));
     if (rec.verified) bar.append(el('span', 'cl-pill green', 'Verified business'));
     var addMore = el('button', 'et-btn ghost', 'Claim another listing'); addMore.type = 'button'; addMore.onclick = function () { claimView(true); }; bar.append(addMore);
     body.append(bar);
 
     var unread = C.unread(rec.id);
     var tabs = el('div', 'cl-tabs'); tabs.setAttribute('role', 'tablist');
-    [['listing', 'Listing'], ['spotlight', 'Spotlight'], ['messages', 'Messages' + (unread ? ' (' + unread + ')' : '')], ['discounts', 'Badge discounts']].forEach(function (t) {
+    [['listing', 'Listing'], ['spotlight', 'Spearhead'], ['messages', 'Messages' + (unread ? ' (' + unread + ')' : '')], ['discounts', 'Badge discounts']].forEach(function (t) {
       var b = el('button', '', t[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === t[0] ? 'true' : 'false');
       b.onclick = function () { tab = t[0]; render(); }; tabs.append(b);
     });
     body.append(tabs);
+    if (lastReceipt) { var ok = el('p', 'cl-demo', 'Spearhead is on. Receipt ' + lastReceipt.ref + ' (demo). Your tag, video and brand link are now live on the finder pages.'); body.append(ok); lastReceipt = null; }
     body.append({ listing: listingTab, spotlight: spotlightTab, messages: messagesTab, discounts: discountsTab }[tab](rec));
   }
 
@@ -100,22 +101,24 @@
     card.append(el('p', 'cl-muted', base.name + ' · ' + (base.addr || '') + (base.phone ? ' · ' + base.phone : '') + '. Name, address and hours come from the finder listing.'));
     var p = rec.profile;
     var f = {
-      tagline: input('text', p.tagline, 'One line customers see on your card'), website: input('url', p.website, 'yourshop.ph'),
+      tagline: input('text', p.tagline, 'One line customers see on your card'), brandName: input('text', p.brandName, 'Shown on your brand link card'), website: input('url', p.website, 'yourshop.ph'),
+      videoUrl: input('url', p.videoUrl, 'YouTube or Vimeo link'),
       priceRange: input('text', p.priceRange, 'e.g. ₱500–₱6,000'), turnaround: input('text', p.turnaround, 'e.g. Same day to 3 days'), warranty: input('text', p.warranty, 'e.g. 30 days on parts')
     };
     f.tagline.maxLength = 120;
     var grid = el('div', 'cl-grid');
-    grid.append(field('Tagline', f.tagline), field('Website', f.website), field('Price range', f.priceRange), field('Turnaround', f.turnaround), field('Warranty', f.warranty));
+    grid.append(field('Tagline', f.tagline), field('Brand name', f.brandName), field('Brand link (website)', f.website), field('Your video (YouTube or Vimeo)', f.videoUrl), field('Price range', f.priceRange), field('Turnaround', f.turnaround), field('Warranty', f.warranty));
     var msg = el('p', 'cl-muted'); msg.setAttribute('role', 'status');
     var save = el('button', 'et-btn', 'Save details'); save.type = 'button';
     save.onclick = function () {
-      C.saveProfile(rec.id, { tagline: f.tagline.value, website: f.website.value, priceRange: f.priceRange.value, turnaround: f.turnaround.value, warranty: f.warranty.value, discountOn: p.discountOn, discountMax: p.discountMax });
-      msg.textContent = 'Saved. Price, turnaround and warranty show on your card when Spotlight is active.';
+      C.saveProfile(rec.id, { tagline: f.tagline.value, brandName: f.brandName.value, videoUrl: f.videoUrl.value, website: f.website.value, priceRange: f.priceRange.value, turnaround: f.turnaround.value, warranty: f.warranty.value, discountOn: p.discountOn, discountMax: p.discountMax });
+      var bad = f.videoUrl.value.trim() && !C.videoEmbed(f.videoUrl.value);
+      msg.textContent = bad ? 'Saved, but the video link was not recognised. Use a YouTube or Vimeo link.' : 'Saved. Video, brand link, price, turnaround and warranty show on your card while Spearhead is active.';
     };
     card.append(grid, save, msg);
     var row = el('div', 'cl-row');
     if (C.isSpotlight(rec.id)) { var v = el('a', 'et-btn ghost', 'View your public page'); v.href = 'shop.html?id=' + encodeURIComponent(rec.id); row.append(v); }
-    else row.append(el('p', 'cl-muted', 'Your own page and the website link go live with Spotlight.'));
+    else row.append(el('p', 'cl-muted', 'Your video, brand link and own page go live with Spearhead. Everything you save here is kept.'));
     var rel = el('button', 'et-btn ghost', 'Release this listing'); rel.type = 'button';
     rel.onclick = function () { if (confirm('Release ' + rec.name + '? Its plan and messages stay in this browser, but you will no longer manage it.')) { C.release(rec.id, me.uid); render(); } };
     row.append(rel); card.append(row);
@@ -123,34 +126,61 @@
   }
 
   /* ---------------- spotlight ---------------- */
+  var checkout = null;   // { id, period } while the demo checkout is open
   function spotlightTab(rec) {
     var wrap = el('div', 'cl-card'), spot = C.isSpotlight(rec.id);
-    wrap.append(el('h2', '', 'Spotlight'));
-    wrap.append(el('p', 'cl-demo', 'Demo only: “Subscribe” switches the plan on in this browser. No payment is taken and nothing is sent to a server.'));
+    wrap.append(C.spearTag());
+    wrap.append(el('h2', '', 'Spearhead: your advertising board'));
+    wrap.append(el('p', 'cl-muted', 'Spearhead pins at most ' + C.SPEAR.cap + ' businesses in any area, so it stays worth having. Shoppers see the ones closest to them first; if fewer than ' + C.SPEAR.min + ' are nearby it widens to the province, then the region, then the rest of the country. If more than ' + C.SPEAR.cap + ' subscribe in one area they take turns daily.'));
+    if (rec.mod && (rec.mod.hideVideo || rec.mod.hideBrand)) wrap.append(el('p', 'cl-demo', 'EcoTekk staff have taken down your ' + [rec.mod.hideVideo ? 'video' : '', rec.mod.hideBrand ? 'brand link' : ''].filter(Boolean).join(' and ') + '. Contact the EcoTekk team if you think that was a mistake.'));
+    wrap.append(el('p', 'cl-demo', 'Dummy subscription: nothing is charged and no card is needed. It switches the plan on in this browser so the whole experience can be tried.'));
+
+    if (checkout && checkout.id === rec.id && !spot) { wrap.append(checkoutView(rec)); return wrap; }
+
     var plans = el('div', 'cl-plans');
-    var free = el('div', 'cl-plan'); free.append(el('h3', '', 'Free listing'), el('div', 'cl-price', '₱0'));
-    var fl = el('ul'); ['Appears in the finder, ranked by how many members visited', 'Customers can message you', 'Shown with phone and directions'].forEach(function (t) { fl.append(el('li', '', t)); });
+    var free = el('div', 'cl-plan'); free.append(el('h3', '', 'Basic listing'), el('div', 'cl-price', '\u20b10'));
+    var fl = el('ul'); ['Appears in the finder, ranked by member visits', 'Customers can message you', 'Phone and directions on your card'].forEach(function (t) { fl.append(el('li', '', t)); });
     free.append(fl, el('span', 'cl-pill ' + (spot ? '' : 'green'), spot ? '' : 'Your current plan'));
-    var pro = el('div', 'cl-plan feature'); pro.append(el('h3', '', 'Spotlight'));
-    pro.append(el('div', 'cl-price', '₱' + C.PLAN_PRICE.month.toLocaleString() + ' / month'), el('span', 'cl-muted', 'or ₱' + C.PLAN_PRICE.year.toLocaleString() + ' / year (two months free)'));
-    var pl = el('ul'); ['Pinned above every other shop on both finder pages', 'Gold “Sponsored” mark and your tagline on the card', 'Your own shop page, plus a website link', 'Price range, turnaround and warranty shown next to competitors', 'Badge discount programme: members with badges get codes for your shop'].forEach(function (t) { pl.append(el('li', '', t)); });
+    var pro = el('div', 'cl-plan feature'); pro.append(el('h3', '', 'Spearhead'));
+    pro.append(el('div', 'cl-price', '\u20b1' + C.PLAN_PRICE.month.toLocaleString() + ' / month'), el('span', 'cl-muted', 'or \u20b1' + C.PLAN_PRICE.year.toLocaleString() + ' / year (two months free)'));
+    var pl = el('ul'); ['Pinned above every other listing on both finder pages', 'The glistening orange Spearhead tag', 'Your own video playing on your card (YouTube or Vimeo)', 'Your brand link card to your website', 'Your own shop page, price range, turnaround and warranty next to competitors', 'Badge discount programme with redeemable member codes'].forEach(function (t) { pl.append(el('li', '', t)); });
     pro.append(pl);
     var act = el('div', 'cl-row');
     if (spot) {
-      pro.append(el('span', 'cl-pill gold', 'Active' + (rec.until ? ' until ' + day(rec.until) : ' with no end date') + (rec.via === 'admin' ? ' · granted by EcoTekk staff' : '')));
+      pro.append(el('span', 'cl-pill gold', 'Active' + (rec.until ? ' until ' + day(rec.until) : ' with no end date') + (rec.via === 'admin' ? ' \u00b7 granted by EcoTekk staff' : '')));
       if (rec.via !== 'admin') { var more = el('button', 'et-btn', 'Extend one month'); more.type = 'button'; more.onclick = function () { C.subscribe(rec.id, 'month'); render(); }; act.append(more); }
-      var c = el('button', 'et-btn ghost', rec.via === 'admin' ? 'Cannot cancel (staff grant)' : 'Cancel Spotlight'); c.type = 'button'; c.disabled = rec.via === 'admin'; c.onclick = function () { C.cancel(rec.id); render(); }; act.append(c);
+      var c = el('button', 'et-btn ghost', rec.via === 'admin' ? 'Cannot cancel (staff grant)' : 'Cancel Spearhead'); c.type = 'button'; c.disabled = rec.via === 'admin'; c.onclick = function () { C.cancel(rec.id); render(); }; act.append(c);
       if (rec.via !== 'admin') { var ex = el('button', 'et-btn ghost', 'Demo: simulate expiry'); ex.type = 'button'; ex.onclick = function () { C.expireNow(rec.id); render(); }; act.append(ex); }
     } else {
-      var m = el('button', 'et-btn', 'Subscribe monthly (demo)'); m.type = 'button'; m.onclick = function () { C.subscribe(rec.id, 'month'); render(); };
-      var y = el('button', 'et-btn ghost', 'Subscribe yearly (demo)'); y.type = 'button'; y.onclick = function () { C.subscribe(rec.id, 'year'); render(); };
+      var m = el('button', 'et-btn', 'Choose monthly'); m.type = 'button'; m.onclick = function () { checkout = { id: rec.id, period: 'month' }; render(); };
+      var y = el('button', 'et-btn ghost', 'Choose yearly'); y.type = 'button'; y.onclick = function () { checkout = { id: rec.id, period: 'year' }; render(); };
       act.append(m, y);
       if (rec.until && rec.until <= Date.now()) pro.append(el('span', 'cl-muted', 'Your last plan ended ' + day(rec.until) + '.'));
     }
     pro.append(act);
     plans.append(free, pro); wrap.append(plans);
+
+    if (rec.receipts && rec.receipts.length) {
+      wrap.append(el('h3', '', 'Receipts (demo)'));
+      var ul = el('ul', 'cl-list');
+      rec.receipts.slice(0, 6).forEach(function (r) { var li = el('li'); li.append(el('strong', '', r.ref + ' \u00b7 \u20b1' + r.amount.toLocaleString() + ' \u00b7 ' + (r.period === 'year' ? 'yearly' : 'monthly')), el('span', 'meta', when(r.ts) + ' \u00b7 covers until ' + day(r.until))); ul.append(li); });
+      wrap.append(ul);
+    }
     return wrap;
   }
+  function checkoutView(rec) {
+    var box = el('div', 'cl-checkout'), yearly = checkout.period === 'year', price = C.PLAN_PRICE[checkout.period];
+    box.append(el('h3', '', 'Review your order'));
+    var rows = el('dl', 'cl-order');
+    [['Plan', 'Spearhead (' + (yearly ? 'yearly' : 'monthly') + ')'], ['Listing', rec.name], ['Covers', yearly ? '365 days' : '30 days'], ['Total today', '\u20b1' + price.toLocaleString() + ' (demo, not charged)']].forEach(function (r) { rows.append(el('dt', '', r[0]), el('dd', '', r[1])); });
+    var msg = el('p', 'cl-muted'); msg.setAttribute('role', 'status');
+    var ok = el('button', 'et-btn', 'Confirm purchase (demo)'); ok.type = 'button';
+    ok.onclick = function () { var r = C.subscribe(rec.id, checkout.period); checkout = null; lastReceipt = r; render(); };
+    var back = el('button', 'et-btn ghost', 'Back'); back.type = 'button'; back.onclick = function () { checkout = null; render(); };
+    var row = el('div', 'cl-row'); row.append(ok, back);
+    box.append(rows, row, msg); return box;
+  }
+  var lastReceipt = null;
 
   /* ---------------- messages ---------------- */
   function messagesTab(rec) {
@@ -180,7 +210,7 @@
     var card = el('div', 'cl-card'), spot = C.isSpotlight(rec.id), p = rec.profile;
     card.append(el('h2', '', 'Badge discounts'));
     card.append(el('p', '', 'Members earn XP by reviewing places, starting topics and helping others. Their level unlocks a discount at shops that take part. It brings in customers who already care about repair, and you decide the ceiling.'));
-    if (!spot) card.append(el('p', 'cl-demo', 'The discount programme is part of Spotlight. Turn Spotlight on first.'));
+    if (!spot) card.append(el('p', 'cl-demo', 'The discount programme is part of Spearhead. Turn Spearhead on first.'));
     var on = el('input'); on.type = 'checkbox'; on.checked = !!p.discountOn; on.disabled = !spot;
     var lab = el('label', 'cl-check'); lab.append(on, document.createTextNode(' Offer a badge discount at this shop'));
     var cap = el('select'); C.CAPS.forEach(function (n) { var o = el('option', '', 'Up to ' + n + '%'); o.value = n; if (n === p.discountMax) o.selected = true; cap.append(o); }); cap.disabled = !spot;

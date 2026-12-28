@@ -246,6 +246,10 @@
         if (!(s.certs && s.certs[c.id])) return;
         var b = document.createElement('span'); b.className = 'badge-chip cert'; b.textContent = '✓ ' + c.name; b.title = c.tagline; wrap.appendChild(b);
       });
+      if (opts.only !== 'certs' && global.EcoAchievements) {
+        var an = EcoAchievements.countFromStats(s);
+        if (an) { var ac = document.createElement('span'); ac.className = 'badge-chip'; ac.textContent = '◆ ' + an + (an === 1 ? ' achievement' : ' achievements'); ac.title = 'Achievements earned from reviews, approvals, helpful replies and topics'; wrap.appendChild(ac); }
+      }
       if (opts.only !== 'certs') {
         var best = null;
         progress(s).forEach(function (p) { if (p.current && (!best || p.current.index >= best.index)) best = { index: p.current.index, name: p.current.tier.name, track: p.track, n: p.n }; });

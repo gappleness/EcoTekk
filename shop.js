@@ -1,4 +1,4 @@
-/* EcoTekk shop page (shop.html?id=...). A Spotlight benefit: a clientele listing gets its own page with its details,
+/* EcoTekk shop page (shop.html?id=...). A Spearhead benefit: a clientele listing gets its own page with its details,
    contact options and the badge discount ladder. DEMO data comes from clientele.js. */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
     }
     var p = rec.profile;
     var banner = el('section', 'cl-banner');
-    var flags = el('div', 'cl-row'); flags.append(el('span', 'cl-pill gold', 'Sponsored'));
+    var flags = el('div', 'cl-row'); flags.append(C.spearTag());
     if (rec.verified) flags.append(el('span', 'cl-pill green', 'Verified business'));
     banner.append(flags, el('h1', '', base.name));
     if (p.tagline) banner.append(el('p', 'cl-tagline', p.tagline));
@@ -34,6 +34,14 @@
     if (p.website) { var w = el('a', 'et-btn ghost', 'Website ↗'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener noreferrer'; actions.append(w); }
     banner.append(actions);
     root.append(banner);
+    var media = el('section', 'cl-card'), vp = C.videoPlayer(C.mediaUrl(rec), 'Watch ' + base.name), bc = C.brandCard(rec);
+    if (vp || bc) {
+      media.append(el('h2', '', 'From the business'));
+      if (vp) media.append(vp);
+      if (bc) media.append(bc);
+      media.append(el('p', 'cl-muted', 'Sponsored content supplied by the business. EcoTekk has not reviewed it.'));
+      root.append(media);
+    }
 
     var facts = el('section', 'cl-card'); facts.append(el('h2', '', 'At a glance'));
     var grid = el('div', 'cl-grid');

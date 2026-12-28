@@ -104,6 +104,17 @@
     }
   ];
 
+  // Everything above is in Calamba, Laguna. The nationwide list (listings-ph.js) adds the rest of the country;
+  // entries marked template 'sm' are SM Supermalls e-waste bins and share the SM Calamba bin's details.
+  SITES.forEach(function (s) { s.region = s.region || 'IV-A'; s.prov = s.prov || 'Laguna'; });
+  if (window.EcoPH && EcoPH.dropoffs) {
+    SITES = SITES.concat(EcoPH.dropoffs.map(function (d) {
+      if (d.template !== 'sm') return d;
+      return Object.assign({ kind: 'Public e-waste bin', types: SM_TYPES, hours: SM_HOURS, open: true, scales: ['Individual', 'Household'], reach: ['City/Municipality'],
+        src: SM_SRC + ' (bins in SM malls nationwide, usually in the Cyberzone; mall position approximate)' }, d);
+    }));
+  }
+
   var TYPE_LABEL = {
     'small-electronics': 'Small electronics', computers: 'Computers & laptops', phones: 'Phones & tablets',
     batteries: 'Batteries', cables: 'Cables & accessories', appliances: 'Large appliances'

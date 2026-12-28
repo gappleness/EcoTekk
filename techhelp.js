@@ -94,6 +94,10 @@
     }
   ];
 
+  // Everything above is in Calamba, Laguna. The nationwide list (listings-ph.js) adds the rest of the country.
+  SHOPS.forEach(function (s) { s.region = s.region || 'IV-A'; s.prov = s.prov || 'Laguna'; });
+  if (window.EcoPH && EcoPH.shops) SHOPS = SHOPS.concat(EcoPH.shops);
+
   var DEVICE_LABEL = { phones: 'Phones & tablets', laptops: 'Laptops & computers', electronics: 'Other electronics' };
   var KIND_LABEL = { authorized: 'Brand service center', independent: 'Independent shop / kiosk' };
   var EXPLORE = { phones: 'phone tablet repair', laptops: 'laptop computer repair', electronics: 'electronics repair' };

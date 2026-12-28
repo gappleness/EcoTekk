@@ -2,14 +2,14 @@
 
    "Clientele" are the businesses on the Repair shops (techhelp.html) and Drop-off finder (ewaste.html) pages. A clientele
    account is separate from a community-member profile: it claims a listing, edits that listing's public page, receives
-   messages from customers, offers a discount to people who earned badges, and can subscribe to "Spotlight", which puts the
+   messages from customers, offers a discount to people who earned badges, and can subscribe to "Spearhead", which puts the
    listing above every other shop on both finder pages.
 
    DEMO STORAGE
    ------------
    Everything here lives in this browser's localStorage under one key, so the whole flow can be played with on one machine
    without touching Firestore rules: sign up as a business, subscribe, then open admin.html in the same browser to grant or
-   revoke Spotlight. Nothing is charged: "Subscribe" is a switch, not a payment.
+   revoke Spearhead. Nothing is charged: "Subscribe" is a switch, not a payment.
    When this goes live, replace load() / save() below with Firestore reads and writes (listings, inbox, vouchers, roles)
    and put the subscription behind a payment provider and server-side checks. The rest of the API can stay as is.
 
@@ -17,7 +17,7 @@
      registerListings(kind, sites, prefix)   called by techhelp.js and ewaste.js so any page can look listings up
      allListings() / baseListing(id)         static facts (name, address, phone, hours)
      get(id)                                 the claim record for a listing, or null
-     isSpotlight(id)                         true while a Spotlight plan is active
+     isSpotlight(id)                         true while a Spearhead plan is active
      roleFor(uid) / setRole(uid, info)       is this account a business account
      claim / saveProfile / subscribe / cancel / adminGrant / adminRevoke / setVerified
      messages(id) / sendMessage / replyMessage / threadFor(id, uid)
@@ -38,6 +38,7 @@
     { level: 8, pct: 10, name: 'Canopy' },
     { level: 10, pct: 15, name: 'Evergreen' }
   ];
+  var SPEAR = { cap: 5, min: 3, nearKm: 25 };   // Spearhead pins at most `cap` businesses in a viewer's area, at least `min` when it can (widening region by region)
   var CAPS = [5, 10, 15];       // what a business may choose as its maximum badge discount
 
   function $(id) { return document.getElementById(id); }
@@ -69,7 +70,7 @@
   function listingId(prefix, s) { return (prefix + s.id).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 60); }
   function registerListings(kind, sites, prefix) {
     sites.forEach(function (s) {
-      registry[listingId(prefix, s)] = { id: listingId(prefix, s), kind: kind, name: s.name, addr: s.addr, phone: s.phone || '', hours: s.hours || '', raw: s };
+      registry[listingId(prefix, s)] = { id: listingId(prefix, s), kind: kind, name: s.name, addr: s.addr, phone: s.phone || '', hours: s.hours || '', region: s.region || '', prov: s.prov || '', lat: s.lat, lng: s.lng, raw: s };
     });
   }
   function allListings() { return Object.keys(registry).map(function (k) { return registry[k]; }); }
@@ -103,7 +104,7 @@
     if (!cur) {
       s.listings[id] = {
         id: id, kind: b.kind, name: b.name, ownerUid: user.uid, ownerName: user.name || '', plan: 'free', until: null, via: null, verified: false,
-        claimedAt: now(), profile: { tagline: '', website: '', priceRange: '', turnaround: '', warranty: '', discountOn: false, discountMax: 5 }
+        claimedAt: now(), profile: { tagline: '', website: '', brandName: '', videoUrl: '', priceRange: '', turnaround: '', warranty: '', discountOn: false, discountMax: 5 }
       };
     }
     save(s);
@@ -117,8 +118,10 @@
     var s = load(); var r = s.listings[id]; if (!r) return;
     var cap = Number(p.discountMax); if (CAPS.indexOf(cap) < 0) cap = 5;
     r.profile = {
-      tagline: String(p.tagline || '').slice(0, 120), website: cleanUrl(p.website), priceRange: String(p.priceRange || '').slice(0, 40),
-      turnaround: String(p.turnaround || '').slice(0, 40), warranty: String(p.warranty || '').slice(0, 60), discountOn: !!p.discountOn, discountMax: cap
+      tagline: String(p.tagline || '').slice(0, 120), website: cleanUrl(p.website), brandName: String(p.brandName || '').slice(0, 40),
+      videoUrl: videoEmbed(p.videoUrl) ? String(p.videoUrl).trim().slice(0, 200) : '',
+      priceRange: String(p.priceRange || '').slice(0, 40), turnaround: String(p.turnaround || '').slice(0, 40), warranty: String(p.warranty || '').slice(0, 60),
+      discountOn: !!p.discountOn, discountMax: cap
     };
     save(s);
   }
@@ -127,24 +130,67 @@
     if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
     try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
   }
-  /* A Spotlight plan keeps a listing above every other one. "via" records how it was granted: the owner subscribed, or an admin did. */
+  /* Their own video: YouTube or Vimeo only (other hosts block embedding or cannot be trusted in a frame). */
+  function videoEmbed(url) {
+    url = String(url || '').trim(); if (!url) return null;
+    var y = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+    if (y) return { provider: 'YouTube', id: y[1], src: 'https://www.youtube-nocookie.com/embed/' + y[1] + '?rel=0&autoplay=1' };
+    var v = url.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/);
+    if (v) return { provider: 'Vimeo', id: v[1], src: 'https://player.vimeo.com/video/' + v[1] + '?autoplay=1' };
+    return null;
+  }
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+  /* The orange, glistening Spearhead tag. "Sponsored" is shown beside it wherever it appears: paid placement is always labelled. */
+  var SPEAR_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 1.5 15.2 9l7.3 1.2-5.4 5 1.5 7.3L12 18.8 5.4 22.5l1.5-7.3-5.4-5L8.8 9 12 1.5Z"/></svg>';
+  function spearTag() {
+    var t = el('span', 'spear-tag'); t.innerHTML = SPEAR_ICON + '<b>Spearhead</b>';
+    var w = el('span', 'spear-wrap'); w.append(t, el('span', 'spear-sponsored', 'Sponsored'));
+    return w;
+  }
+  /* A click-to-load player: no request goes to YouTube or Vimeo until the button is pressed. */
+  function videoPlayer(url, label) {
+    var e = videoEmbed(url); if (!e) return null;
+    var box = el('div', 'spear-video'); var b = el('button', 'spear-video-btn'); b.type = 'button';
+    b.append(el('span', 'play', '\u25b6'), el('b', '', label || 'Watch our video'), el('small', '', 'on ' + e.provider));
+    b.onclick = function () {
+      var f = document.createElement('iframe'); f.src = e.src; f.title = label || 'Business video'; f.loading = 'lazy'; f.allowFullscreen = true;
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      var fr = el('div', 'spear-frame'); fr.append(f); box.replaceChildren(fr);
+    };
+    box.append(b); return box;
+  }
+  function mediaUrl(rec) { return rec && rec.profile && !(rec.mod && rec.mod.hideVideo) ? rec.profile.videoUrl : ''; }
+  function brandCard(rec) {
+    var p = rec && rec.profile; if (!p || !p.website || (rec.mod && rec.mod.hideBrand)) return null;
+    var a = el('a', 'brand-card'); a.href = p.website; a.target = '_blank'; a.rel = 'sponsored noopener noreferrer';
+    var logo = el('span', 'brand-mark', (p.brandName || host(p.website) || '?').charAt(0).toUpperCase());
+    var tx = el('span', 'brand-text'); tx.append(el('strong', '', p.brandName || host(p.website)), el('small', '', host(p.website) + ' \u2197'));
+    a.append(logo, tx); return a;
+  }
+
+  /* A Spearhead plan keeps a listing above every other one. "via" records how it was granted: the owner subscribed, or an admin did. */
   function subscribe(id, period) {
     var s = load(); var r = s.listings[id]; if (!r) return;
     var ms = period === 'year' ? 365 * 864e5 : 30 * 864e5;
     var from = (r.plan === 'spotlight' && r.until && r.until > now()) ? r.until : now();
     r.plan = 'spotlight'; r.until = from + ms; r.via = 'subscription'; r.period = period === 'year' ? 'year' : 'month';
+    if (!r.receipts) r.receipts = [];
+    r.receipts.unshift({ ref: 'SPR-' + Math.random().toString(36).slice(2, 8).toUpperCase(), period: r.period, amount: PLAN_PRICE[r.period], ts: now(), until: r.until });
     save(s);
+    return r.receipts[0];
   }
   function cancel(id) { var s = load(); var r = s.listings[id]; if (!r) return; r.plan = 'free'; r.until = null; r.via = null; save(s); }
   function expireNow(id) { var s = load(); var r = s.listings[id]; if (!r) return; r.until = now() - 1000; save(s); }
   function adminGrant(id, days) {
     var s = load(), b = registry[id]; if (!b) return;
     var r = s.listings[id];
-    if (!r) { r = s.listings[id] = { id: id, kind: b.kind, name: b.name, ownerUid: null, ownerName: '', plan: 'free', until: null, via: null, verified: false, claimedAt: now(), profile: { tagline: '', website: '', priceRange: '', turnaround: '', warranty: '', discountOn: false, discountMax: 5 } }; }
+    if (!r) { r = s.listings[id] = { id: id, kind: b.kind, name: b.name, ownerUid: null, ownerName: '', plan: 'free', until: null, via: null, verified: false, claimedAt: now(), profile: { tagline: '', website: '', brandName: '', videoUrl: '', priceRange: '', turnaround: '', warranty: '', discountOn: false, discountMax: 5 } }; }
     r.plan = 'spotlight'; r.until = days ? now() + days * 864e5 : null; r.via = 'admin';
     save(s);
   }
   function adminRevoke(id) { cancel(id); }
+  /* Staff moderation: take a business's video or brand link down without touching anything else it saved. */
+  function moderate(id, flags) { var s = load(); var r = s.listings[id]; if (!r) return; r.mod = Object.assign({}, r.mod || {}, flags); save(s); }
   function setVerified(id, on) { var s = load(); var r = s.listings[id]; if (r) { r.verified = !!on; save(s); } }
   function resetAll() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } fire(); }
 
@@ -250,7 +296,7 @@
     function paint(me) {
       body.replaceChildren();
       if (!me) {
-        body.append(el('p', '', 'Shops with a Spotlight listing give a discount to members who have earned badges. The more you help and review, the bigger it gets.'));
+        body.append(el('p', '', 'Shops with a Spearhead listing give a discount to members who have earned badges. The more you help and review, the bigger it gets.'));
         body.append(ladderEl(0));
         var a = el('a', 'et-btn', 'Sign in to start earning'); a.href = 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop()); body.append(a);
         return;
@@ -267,6 +313,14 @@
       var how = el('ul', 'cl-how');
       [['Tap “I went here”, then rate the place', '+10 XP per review'], ['Start a topic in the community', '+5 XP'], ['Get your replies marked helpful', '+25 XP'], ['Get approvals on your reviews', '+8 XP each']].forEach(function (r) { var li = el('li'); li.append(el('span', '', r[0]), el('strong', '', r[1])); how.append(li); });
       body.append(how);
+      if (global.EcoAchievements) {
+        EcoBadges.stats(me.uid).then(function (st) {
+          var nx = EcoAchievements.nextUp(st, EcoAchievements.ctxFor(st, me.uid), 2); if (!nx.length) return;
+          var box = el('div', 'cl-nextup'); box.append(el('strong', '', 'Next up'));
+          nx.forEach(function (a) { var r = el('div', 'row'); r.append(el('span', '', a.name + ' · ' + a.desc)); var bar2 = el('div', 'cl-bar'); var f2 = el('span'); f2.style.width = Math.round(a.n / a.goal * 100) + '%'; bar2.append(f2); r.append(bar2, el('span', 'cl-muted', a.n + ' of ' + a.goal)); box.append(r); });
+          body.append(box);
+        });
+      }
     }
     paint(null);
     function go() { if (global.EcotekkAuth) EcotekkAuth.ready.then(function () { return myLevel(); }).then(paint); }
@@ -276,14 +330,14 @@
   }
 
   global.EcoClientele = {
-    PLAN_PRICE: PLAN_PRICE, LADDER: LADDER, CAPS: CAPS,
+    PLAN_PRICE: PLAN_PRICE, LADDER: LADDER, CAPS: CAPS, SPEAR: SPEAR,
     registerListings: registerListings, allListings: allListings, baseListing: baseListing, listingId: listingId,
     get: get, ownedBy: ownedBy, isSpotlight: isSpotlight, roleFor: roleFor, setRole: setRole,
     claim: claim, release: release, saveProfile: saveProfile, subscribe: subscribe, cancel: cancel, expireNow: expireNow,
-    adminGrant: adminGrant, adminRevoke: adminRevoke, setVerified: setVerified, resetAll: resetAll,
+    adminGrant: adminGrant, moderate: moderate, mediaUrl: mediaUrl, adminRevoke: adminRevoke, setVerified: setVerified, resetAll: resetAll,
     messages: messages, unread: unread, sendMessage: sendMessage, replyMessage: replyMessage, markRead: markRead, threadFor: threadFor,
     discountFor: discountFor, nextRung: nextRung, myLevel: myLevel,
     claimVoucher: claimVoucher, lookupVoucher: lookupVoucher, vouchersFor: vouchersFor, redeemVoucher: redeemVoucher,
-    openMessage: openMessage, perksPanel: perksPanel, onChange: onChange, all: load
+    openMessage: openMessage, videoEmbed: videoEmbed, videoPlayer: videoPlayer, brandCard: brandCard, spearTag: spearTag, perksPanel: perksPanel, onChange: onChange, all: load
   };
 })(window);

@@ -286,11 +286,11 @@
 
 
   /* -------------------------------- clientele (demo) -------------------------------- */
-  /* Staff can grant or revoke Spotlight and mark a business verified. The usual route to Spotlight is the business
+  /* Staff can grant or revoke Spearhead and mark a business verified. The usual route to Spearhead is the business
      subscribing itself (clientele.html); this is the override. Demo data lives in this browser (see clientele.js). */
   function clientele() {
     var C = window.EcoClientele, wrap = el('div');
-    var p = panel('Clientele and Spotlight', 'Demo build: the data is stored in this browser only, so grant a plan here and open techhelp.html or ewaste.html in the same browser to see it pinned at the top.');
+    var p = panel('Clientele and Spearhead', 'Demo build: the data is stored in this browser only, so grant a plan here and open techhelp.html or ewaste.html in the same browser to see it pinned at the top.');
     if (!C) { p.append(el('p', 'admin-empty', 'The clientele module did not load.')); wrap.append(p); return wrap; }
     var tw = el('div', 'admin-table-wrap'), t = el('table', 'admin-table'), th = el('thead'), hr = el('tr');
     ['Listing', 'Type', 'Owner', 'Plan', 'Verified', 'Actions'].forEach(function (h) { hr.append(el('th', '', h)); });
@@ -300,7 +300,7 @@
       var rec = C.get(l.id), spot = C.isSpotlight(l.id), tr = el('tr');
       tr.append(el('td', '', l.name), el('td', '', l.kind === 'shop' ? 'Repair shop' : 'Drop-off'));
       tr.append(el('td', '', rec && rec.ownerUid ? 'Claimed' + (rec.ownerName ? ' by ' + rec.ownerName : '') : 'Unclaimed'));
-      tr.append(el('td', '', spot ? 'Spotlight (' + (rec.via === 'admin' ? 'staff' : 'subscribed') + (rec.until ? ', until ' + new Date(rec.until).toLocaleDateString('en-PH', { dateStyle: 'medium' }) : ', no end') + ')' : 'Free'));
+      tr.append(el('td', '', spot ? 'Spearhead (' + (rec.via === 'admin' ? 'staff' : 'subscribed') + (rec.until ? ', until ' + new Date(rec.until).toLocaleDateString('en-PH', { dateStyle: 'medium' }) : ', no end') + ')' : 'Free'));
       tr.append(el('td', '', rec && rec.verified ? 'Yes' : 'No'));
       var td = el('td'), box = el('div', 'admin-actions');
       function btn(label, fn) { var b = el('button', 'admin-btn', label); b.type = 'button'; b.onclick = function () { fn(); show('clientele'); }; box.append(b); }
@@ -308,6 +308,8 @@
       else { btn('Grant 30 days', function () { C.adminGrant(l.id, 30); }); btn('Grant 1 year', function () { C.adminGrant(l.id, 365); }); }
       if (spot) btn('Make permanent', function () { C.adminGrant(l.id, 0); });
       if (rec) btn(rec.verified ? 'Unverify' : 'Verify', function () { C.setVerified(l.id, !rec.verified); });
+      if (rec && rec.profile && rec.profile.videoUrl) btn(rec.mod && rec.mod.hideVideo ? 'Restore video' : 'Remove video', function () { C.moderate(l.id, { hideVideo: !(rec.mod && rec.mod.hideVideo) }); });
+      if (rec && rec.profile && rec.profile.website) btn(rec.mod && rec.mod.hideBrand ? 'Restore brand link' : 'Remove brand link', function () { C.moderate(l.id, { hideBrand: !(rec.mod && rec.mod.hideBrand) }); });
       td.append(box); tr.append(td); tb.append(tr);
     });
     t.append(tb); tw.append(t); p.append(tw);

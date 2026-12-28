@@ -121,6 +121,7 @@
       // New review: also leave the "reviews written" marker (profile XP). Edits of older reviews top it up afterwards.
       if (!isEdit) batch.set(db.collection('userStats').doc(uid).collection('reviewed').doc(id), { createdAt: FV.serverTimestamp() });
       batch.commit().then(function () {
+        if (global.EcoAchievements) EcoAchievements.recheck();
         if (isEdit) db.collection('userStats').doc(uid).collection('reviewed').doc(id).set({ createdAt: FV.serverTimestamp() }).catch(function () { /* already there */ });
         if (global.EcoBadges) EcoBadges.forget(uid);
         P.mine = { rating: chosen, comment: comment };

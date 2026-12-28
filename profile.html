@@ -41,6 +41,7 @@
 <script src="auth.js?v=20261207-split1"></script>
 <script src="activity.js?v=20261206"></script>
 <script src="badges.js?v=20261207-split1"></script>
+<script src="achievements.js?v=20261216"></script>
 <script src="profile-customization.js?v=20261207-split1"></script>
 <script src="clientele.js?v=20261216"></script>
 <script src="profile.js?v=20261207-split1"></script>
@@ -56,6 +57,8 @@
     wrap.firstChild.style.width = '100%';
     var a = document.createElement('a'); a.className = 'et-btn'; a.href = 'techhelp.html'; a.textContent = 'See shops that take part'; a.style.marginTop = '8px'; wrap.firstChild.append(a);
     root.append(wrap);
+    var u = window.EcotekkAuth && EcotekkAuth.currentUser();
+    if (window.EcoAchievements && u && !u.isGuest) EcoAchievements.mountWall(root, u.uid);
   }).observe(root, { childList: true });
 })();
 </script>

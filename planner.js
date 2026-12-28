@@ -634,44 +634,76 @@
 
 
     // ---- Video walkthrough (videos.js) ---------------------------------------------------------------------------
-    // window.EcoVideos[caseId] holds a YouTube link or 11-character video id. With one, the frame loads on click
-    // (youtube-nocookie, so nothing is requested from YouTube until the person presses play). Without one, the block
-    // links to a YouTube search for that exact problem, brand and model.
+    // Order of preference:
+    //   1. EcoVideos[caseId]            a video you picked by hand (always wins, and the only source for safety topics)
+    //   2. automatic pick               when EcoVideos.apiKey is set: the YouTube Data API finds an embeddable video for
+    //                                   this problem + brand + model; the answer is cached in localStorage for 14 days
+    //   3. a "search YouTube" button    when neither exists, so nothing ever looks broken
+    // The player loads on click (youtube-nocookie), so nothing is requested from YouTube until someone presses play.
     function youtubeId(v) {
         v = String(v || '').trim();
         if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
         const m = v.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
         return m ? m[1] : '';
     }
+    function mountPlayer(box, vid, title, credit) {
+        const frame = el('div', 'ts-frame');
+        const play = el('button', 'ts-play'); play.type = 'button';
+        play.setAttribute('aria-label', 'Play the video walkthrough');
+        play.append(el('span', '', '\u25b6'), el('b', '', title || 'Play the video walkthrough'));
+        play.addEventListener('click', () => {
+            const f = document.createElement('iframe');
+            f.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?rel=0&autoplay=1';
+            f.title = title || 'Video walkthrough';
+            f.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen';
+            f.allowFullscreen = true; f.loading = 'lazy';
+            frame.replaceChildren(f);
+        });
+        frame.append(play); box.append(frame);
+        box.append(el('p', 'et-small', (credit ? 'By ' + credit + ' on YouTube. ' : 'On YouTube. ') + 'A general demonstration, so your model\u2019s menus may differ. If it tells you to do something that feels unsafe, stop and ask a repair shop.'));
+    }
+    function mountSearch(box, q, brand) {
+        const a = el('a', 'et-btn ghost', 'Find video walkthroughs on YouTube \u2197');
+        a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        box.append(el('p', 'et-small', 'This searches YouTube for your exact problem' + (brand ? ' and ' + brand : '') + '.'), a);
+    }
+    function autoVideo(q) {
+        const V = window.EcoVideos || {}, key = 'ecotekk-yt-v1';
+        let cache = {};
+        try { cache = JSON.parse(localStorage.getItem(key) || '{}'); } catch (_) {}
+        const hit = cache[q];
+        if (hit && Date.now() - hit.ts < 14 * 864e5) return Promise.resolve(hit.v);
+        const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict' +
+            '&maxResults=1&relevanceLanguage=en&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(V.apiKey);
+        return fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('YouTube API ' + r.status))).then(d => {
+            const it = d.items && d.items[0];
+            const v = it && it.id && it.id.videoId ? { id: it.id.videoId, title: it.snippet.title, channel: it.snippet.channelTitle } : null;
+            try { cache[q] = { ts: Date.now(), v: v }; localStorage.setItem(key, JSON.stringify(cache)); } catch (_) {}
+            return v;
+        });
+    }
     function videoBlock(id, g, brand, model) {
-        const entry = window.EcoVideos && window.EcoVideos[id];
+        const V = window.EcoVideos || {};
+        const entry = V[id];
         const raw = entry && typeof entry === 'object' ? entry.url : entry;
         const vid = youtubeId(raw);
         const box = el('section', 'ts-video');
         box.append(el('h4', '', 'Watch it being done'));
-        if (vid) {
-            const frame = el('div', 'ts-frame');
-            const play = el('button', 'ts-play'); play.type = 'button';
-            play.setAttribute('aria-label', 'Play the video walkthrough');
-            play.append(el('span', '', '▶'), el('b', '', (entry && entry.title) || 'Play the video walkthrough'));
-            play.addEventListener('click', () => {
-                const f = document.createElement('iframe');
-                f.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?rel=0&autoplay=1';
-                f.title = (entry && entry.title) || 'Video walkthrough';
-                f.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen';
-                f.allowFullscreen = true; f.loading = 'lazy';
-                frame.replaceChildren(f);
-            });
-            frame.append(play); box.append(frame);
-            box.append(el('p', 'et-small', 'Video by its creator on YouTube. It is a general demonstration, so your model\u2019s menus may look different.'));
-        } else {
-            const problem = (g.topic && g.topic.problem) || '';
-            const q = ['how to fix', problem, brand, model].filter(Boolean).join(' ');
-            const a = el('a', 'et-btn ghost', 'Find video walkthroughs on YouTube \u2197');
-            a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
-            a.target = '_blank'; a.rel = 'noopener noreferrer';
-            box.append(el('p', 'et-small', 'No video is attached to this guide yet. This searches YouTube for your exact problem' + (brand ? ' and ' + brand : '') + '.'), a);
+        const problem = (g.topic && g.topic.problem) || '';
+        const q = ['how to fix', problem, brand, model].filter(Boolean).join(' ');
+        if (vid) { mountPlayer(box, vid, entry && entry.title, entry && entry.credit); return box; }
+        const manualOnly = (V.manualOnly || []).indexOf(id) >= 0;
+        if (V.apiKey && !manualOnly) {
+            const wait = el('p', 'et-small', 'Finding a video for this problem\u2026'); box.append(wait);
+            autoVideo(q).then(v => {
+                wait.remove();
+                if (v) mountPlayer(box, v.id, v.title, v.channel); else mountSearch(box, q, brand);
+            }).catch(() => { wait.remove(); mountSearch(box, q, brand); });
+            return box;
         }
+        if (manualOnly) box.append(el('p', 'et-small', 'This is a safety topic, so EcoTekk does not auto-pick a video for it. Search results can include unsafe methods.'));
+        mountSearch(box, q, brand);
         return box;
     }
 
