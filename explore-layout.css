@@ -1,0 +1,47 @@
+/* Compact layout for explore.html. Delete this file and explore-layout.js to undo. */
+.page-explore .workspace-heading { margin-bottom: 0; }
+.page-explore .workspace-heading h1 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); margin: 6px 0 8px; }
+.page-explore #et-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-content: start; }
+.page-explore #et-form > * { grid-column: 1 / -1; min-width: 0; }
+.page-explore #et-form > .fx-field { grid-column: auto; display: flex; flex-direction: column; }
+.page-explore #et-form .fx-field .et-input { width: 100%; }
+.fx-toggle { display: none; }
+
+.page-explore .et-layout.has-result { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr; }
+.has-result .et-side { display: contents; }
+.has-result #et-form { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.has-result #et-form > .fx-field { grid-column: auto; }
+.has-result #et-form > :is(.form-head, p, .et-detect-row), .has-result .fx-field > p { display: none; }
+.has-result #et-form > button { grid-column: 1 / -1; justify-self: end; margin-top: 12px; }
+.has-result #et-output { grid-column: 1; grid-row: 2 / span 2; min-width: 0; }
+.has-result #et-issue { grid-column: 2; grid-row: 2; }
+.has-result #et-resolve { grid-column: 2; grid-row: 3; align-self: start; }
+
+.fx-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 4px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.fx-tabs button { padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: 700 13px var(--font-display); cursor: pointer; }
+.fx-tabs button[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.fx-panel[hidden] { display: none; }
+.has-result #et-output .ts-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px; }
+.has-result #et-output .ts-steps > li { margin: 0; }
+
+@media (max-width: 900px) {
+  .page-explore .et-layout.has-result { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .has-result #et-form, .has-result #et-output, .has-result #et-issue, .has-result #et-resolve { grid-column: 1; grid-row: auto; }
+  .has-result #et-form { grid-template-columns: 1fr 1fr; }
+  .has-result #et-output { order: 1; }
+  .has-result #et-resolve { order: 2; }
+  .has-result #et-issue { order: 3; }
+  .has-result .fx-toggle { display: block; grid-column: 1 / -1; }
+  .has-result #et-form:not(.is-open) > :not(.fx-toggle) { display: none; }
+}
+@media (max-width: 520px) {
+  .page-explore #et-form > .fx-field { grid-column: 1 / -1; }
+  .page-explore .workspace-heading .et-lead, .page-explore .workspace-aside-tag { display: none; }
+}
+
+.has-result #et-output .fx-panel.ts-guide { border-left: 0; padding-left: 0; }
+.page-explore .rs-next[hidden] { display: none; }
+@media (min-width: 901px) {
+  .has-result #et-form > .fx-field:nth-of-type(6) { grid-column: span 2; }
+  .has-result #et-form > button { grid-column: 4 / -1; align-self: end; justify-self: stretch; margin: 0; }
+}

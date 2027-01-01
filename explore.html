@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="ai-helper.css?v=20261206">
   <script src="theme.js?v=20261206"></script>
   <link rel="stylesheet" href="design.css?v=20261217">
+  <link rel="stylesheet" href="explore-layout.css?v=20270101">
 </head>
 <body class="page-workspace page-explore">
 <nav class="et-nav" aria-label="Main navigation">
@@ -29,6 +30,7 @@
     <div class="workspace-heading" data-reveal="left"><div><span class="et-eyebrow">EcoTekk / Device Explorer</span><h1>Tell us what's happening.</h1><p class="et-lead">Start with what you know. Choose the situation that best matches your device and get relevant first checks, possible outcomes, nearby support searches and a handover checklist.</p></div><span class="workspace-aside-tag"><i></i> Practical guidance</span></div>
     <div class="et-layout">
       <form class="et-card et-form-panel" id="et-form"><div class="form-head"><span class="et-eyebrow">Your device / your situation</span><h2>Build your next steps</h2><p>Answer a few details to narrow down guidance for your device.</p></div>
+<div class="fx-field">
 <label class="et-field" for="category">What are you having trouble with?</label>
 <select class="et-input" id="category" required="">
 <option value="">Choose a category</option>
@@ -43,6 +45,8 @@
 <option value="reuse">Device reuse / End of life</option>
 <option value="accessories">Cables / Accessories</option>
 </select>
+</div>
+<div class="fx-field">
 <label class="et-field" for="device">Device type</label>
 <select class="et-input" id="device" required="">
 <option value="">Choose a device type</option>
@@ -59,26 +63,35 @@
 <option value="Camera">Camera</option>
 <option value="Audio device">Audio device / speaker</option>
 </select>
+</div>
 <div class="et-detect-row">
 <span aria-live="polite" class="et-small" id="detect-status" role="status">Automatically detecting your device and model…</span>
 </div>
+<div class="fx-field">
 <label class="et-field" for="brand">Brand</label>
 <select aria-describedby="brand-hint" class="et-input" disabled="" id="brand">
 <option value="">Choose a problem and device type first</option>
 </select>
 <p aria-live="polite" class="et-small" id="brand-hint">Brand unlocks after you choose the problem and the device type.</p>
+</div>
+<div class="fx-field">
 <label class="et-field" for="model">Model</label>
 <select class="et-input" disabled="" id="model">
 <option value="">Choose a brand first</option>
 </select>
+</div>
 <p class="et-small">Start with the problem and device type. Brand then lists only brands that make that device, and brand and model narrow the result when documented instructions are available.</p>
+<div class="fx-field">
 <label class="et-field" for="case">Matching topics</label>
 <select class="et-input" id="case" required="">
 <option value="">Choose a topic</option>
 </select>
+</div>
+<div class="fx-field">
 <label class="et-field" for="area">Where would you look for help? (optional)</label>
 <input autocomplete="address-level2" class="et-input" id="area" maxlength="90" placeholder="e.g., Calamba, Laguna"/>
 <p class="et-small">Used only to form a Maps search; no location is uploaded to EcoTekk. You can also use the existing location finder separately.</p>
+</div>
 <button class="et-btn" type="submit">Build my next steps →</button>
 <p class="et-note">Prototype guidance, not automatic hardware diagnosis or a verified business listing.</p>
 </form>
@@ -396,6 +409,7 @@ window.addEventListener('load', function () {
 });
 
 </script>
+<script src="explore-layout.js?v=20270101" defer></script>
 <script src="planner.js?v=20261206" defer></script>
 <script src="ai-helper.js?v=20261206" defer></script>
 </body></html>
