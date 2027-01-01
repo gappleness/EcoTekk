@@ -301,12 +301,17 @@
       went.append(cnt, btn, el('p', 'went-msg'));
       var rateHost = el('div', 'rate-host'); rateHost.setAttribute('data-rate-host', id);
 
-      body.append(flags, el('h2', '', s.name), tagline, tags, el('p', 'addr', s.addr), metaRow);
+      var head = el('div', 'site-head'), quick = el('span', 'site-quick');
+      head.append(el('h2', '', s.name), quick);
+      var more = el('details', 'card-more');
+      more.append(el('summary', '', 'Compare, reviews and details'), compare);
       var detail = cfg.detail ? cfg.detail(s) : '';
-      if (detail) body.appendChild(el('p', 'shop-detail', detail));
-      body.append(compare, extra, perk, el('p', 'shop-src', 'Listed via ' + s.src), links, went, rateHost);
+      if (detail) more.appendChild(el('p', 'shop-detail', detail));
+      more.append(rateHost, el('p', 'shop-src', 'Listed via ' + s.src));
+      // Contact actions and the visit button stay in view; everything that makes the card long is folded into "more".
+      body.append(flags, head, tagline, tags, el('p', 'addr', s.addr), metaRow, links, extra, perk, went, more);
       card.append(signal, body);
-      cards[id] = { card: card, signal: signal, flags: flags, tagline: tagline, compare: compare, extra: extra, perk: perk, links: links, rateHost: rateHost };
+      cards[id] = { card: card, signal: signal, quick: quick, flags: flags, tagline: tagline, compare: compare, extra: extra, perk: perk, links: links, rateHost: rateHost };
       if (global.EcoReviews) global.EcoReviews.mount(rateHost, id, s.name, function () { return !!reported[id]; });
       return cards[id];
     }
@@ -355,6 +360,9 @@
         if (rec.profile.turnaround) c.compare.append(chip('Turnaround', rec.profile.turnaround));
         if (rec.profile.warranty) c.compare.append(chip('Warranty', rec.profile.warranty));
       }
+
+      var qr = global.EcoReviews && EcoReviews.average ? EcoReviews.average(id) : null, qn = counts[id] > 0 ? counts[id] : 0;
+      c.quick.textContent = (qr ? '★ ' + qr.mean.toFixed(1) + ' (' + qr.count + ')' : 'Not rated') + (qn ? ' · ' + qn.toLocaleString() + ' went' : '');
 
       /* contact actions. Each one does a different job: no duplicates. */
       c.links.replaceChildren();

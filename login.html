@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="experience.css?v=20261206">
   
   <script src="theme.js?v=20261206"></script>
+  <link rel="stylesheet" href="design.css?v=20261217">
 </head>
 <body class="page-auth">
 <nav class="et-nav" aria-label="Main navigation">
@@ -32,11 +33,7 @@
       <h1 id="formTitle">Welcome back</h1>
       <p class="subtitle" id="formSubtitle">Sign in to take part, or browse as a guest.</p>
       <form id="authForm">
-        <fieldset class="cl-type" style="border:0;padding:0">
-          <legend class="et-small" style="padding:0 0 6px">I am signing in as</legend>
-          <label><input type="radio" name="acct" value="member" checked><strong>Community member</strong><span>Check devices, rate places, earn badges.</span></label>
-          <label><input type="radio" name="acct" value="business"><strong>Repair shop or drop-off</strong><span>Manage your listing, messages and Spearhead plan.</span></label>
-        </fieldset>
+        
         <input type="text" id="nameInput" placeholder="Name" autocomplete="username" style="display:none;" />
         <input type="email" id="emailInput" placeholder="Email address" autocomplete="email" required />
         <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" required />
@@ -44,6 +41,7 @@
       </form>
       <button type="button" class="btn-secondary" id="googleBtn">Continue with Google</button>
       <button type="button" class="btn-secondary" id="guestBtn">Browse as guest (read-only)</button>
+      <p class="biz-login-link">Own a repair shop or e-waste drop-off? <a href="business.html">Business sign-in →</a></p>
       <p class="empty-note" style="margin:10px 0 0;font-size:11px;">Guests can read everything but can’t count visits, rate places, post, or use the AI helper. Sign up free for full access.</p>
       <button type="button" id="resetBtn">Forgot password?</button>
       <p id="message" class="message" role="status" aria-live="polite"></p>
@@ -79,8 +77,7 @@
             if (current && !current.isGuest) { location.href = dest; return; }
             const form = document.getElementById('authForm'), name = document.getElementById('nameInput'), email = document.getElementById('emailInput'), pass = document.getElementById('passwordInput'), msg = document.getElementById('message');
             let signup = false;
-            const syncPlaceholder = () => { name.placeholder = document.querySelector('input[name="acct"]:checked').value === 'business' ? 'Business or owner name' : 'Name'; };
-            document.querySelectorAll('input[name="acct"]').forEach(r => r.addEventListener('change', syncPlaceholder));
+            const syncPlaceholder = () => { name.placeholder = 'Name'; };
             name.style.display = 'none'; name.required = false;
             email.style.display = 'block'; email.required = true; email.placeholder = 'Email address';
             document.getElementById('toggleMode').onclick = function () {
@@ -96,11 +93,8 @@
                 try {
                     await action();
                     let target = dest;
-                    const u = EcotekkAuth.currentUser(), wantsBiz = document.querySelector('input[name="acct"]:checked').value === 'business';
-                    if (u && !u.isGuest && window.EcoClientele) {
-                        if (wantsBiz) { EcoClientele.setRole(u.uid, { businessName: name.value.trim() }); if (!nextParam) target = 'clientele.html'; }
-                        else if (EcoClientele.roleFor(u.uid) && !nextParam) target = 'clientele.html';
-                    }
+                    const u = EcotekkAuth.currentUser();
+                    if (u && !u.isGuest && window.EcoClientele && EcoClientele.roleFor(u.uid) && !nextParam) target = 'clientele.html';   // business accounts go to their dashboard
                     msg.classList.add('success'); msg.textContent = 'Success! Redirecting…'; location.href = target;
                 }
                 catch (e) {

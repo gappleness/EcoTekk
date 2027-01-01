@@ -1,0 +1,154 @@
+/* EcoTekk design layer. Loaded LAST on every page, so it only overrides: colours, fonts, the leaf/dot background and the
+   logo are untouched. What it changes:
+   1. Rhythm: much less dead space between sections, so pages scroll less.
+   2. Finder pages (techhelp, ewaste): map + filters sit in a sticky side panel next to the list; cards are compact and
+      fold the long parts (comparison, reviews, source) into a "details" toggle.
+   3. Profile: tabs instead of one long stack (profile-tabs in profile.html).
+   4. Polish: navigation, hero bands, cards, buttons, footer, business pages. */
+
+:root {
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --gold-2: #f0cd73;
+  --board-2: #12402d;
+  --ring: 0 0 0 3px rgba(226, 177, 60, .45);
+}
+
+/* ---------- 1. rhythm ---------- */
+.et-section { padding: clamp(38px, 5vw, 66px) 0; }
+.et-footer { padding: 24px 0 22px; }
+.profile-wrap { padding: 28px 0 64px; }
+.p-heading { font-size: clamp(1.9rem, 3.6vw, 2.8rem); margin: 6px 0 8px; }
+.p-sub { margin-bottom: 14px; }
+.p-panel { padding: 20px; }
+.p-grid { margin-top: 14px; gap: 14px; }
+
+/* ---------- 4. polish ---------- */
+.et-nav { background: linear-gradient(180deg, #0e3a29 0%, var(--board) 100%); box-shadow: 0 1px 0 rgba(226, 177, 60, .35), 0 10px 28px rgba(8, 38, 26, .22); }
+.et-nav-links a { position: relative; }
+.et-nav-links a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; border-radius: 2px; background: var(--gold); }
+.et-btn, .p-action, .visit, .went-btn, .rate-btn { transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease); }
+.et-btn:focus-visible, .p-action:focus-visible, .visit:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.et-card, .p-panel, .cl-card, .login-box, .reward-card { border-radius: 18px; }
+.et-footer { box-shadow: inset 0 3px 0 var(--gold); border-top: 0; }
+.footer-links a:hover { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 4px; }
+select.et-input, .et-input { border-radius: 10px; }
+details > summary { cursor: pointer; }
+
+/* ---------- 2. finder pages ---------- */
+.page-tracker .tracker-hero {
+  position: relative; overflow: hidden; width: min(1240px, calc(100% - 40px)); margin: 16px auto 14px; padding: 22px 26px 20px; border-radius: 20px;
+  color: #e8f3ec; border: 1px solid rgba(226, 177, 60, .32);
+  background: radial-gradient(640px 220px at 96% -30%, rgba(226, 177, 60, .3), transparent 62%), linear-gradient(135deg, var(--board) 0%, var(--board-2) 100%);
+}
+.page-tracker .tracker-hero::after { right: -30px; top: -40px; width: 190px; height: 190px; border-color: rgba(226, 177, 60, .3); box-shadow: 0 0 0 22px rgba(226, 177, 60, .06), 0 0 0 46px rgba(226, 177, 60, .04); opacity: 1; }
+.page-tracker .tracker-hero h1 { color: #fff; max-width: 900px; margin: 4px 0 6px; font-size: clamp(1.55rem, 2.8vw, 2.2rem); }
+.page-tracker .tracker-hero p { max-width: 820px; color: #cfe3d6; font-size: 13.5px; line-height: 1.6; }
+.page-tracker .tracker-hero .et-eyebrow { color: var(--gold-2); }
+
+.tracker-workspace { width: min(1240px, calc(100% - 40px)); margin: 0 auto; display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 18px; align-items: start; padding-bottom: 28px; }
+.tracker-side { position: sticky; top: calc(var(--nav-height) + 12px); display: grid; gap: 8px; max-height: calc(100vh - var(--nav-height) - 24px); overflow: auto; scrollbar-width: thin; padding: 2px; }
+.tracker-side .map-frame { width: auto; max-width: none; margin: 0; padding: 6px; border-radius: 18px; }
+.tracker-side .map-frame iframe, .tracker-side .map-frame #mapFrame { height: 260px; border-radius: 13px; }
+.tracker-side .map-location-actions, .tracker-side .ecotekk-toolbar { width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tracker-side .ecotekk-map-status { width: auto; margin: 0; padding: 0; min-height: 0; font-size: 12px; }
+.tracker-side .ecotekk-map-status:empty { display: none; }
+.filter-fold { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-sm); }
+.filter-fold > summary { list-style: none; padding: 10px 14px; font: 800 13px var(--font-display); letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: center; }
+.filter-fold > summary::-webkit-details-marker { display: none; }
+.filter-fold > summary::after { content: "▾"; color: var(--muted); transition: transform .2s var(--ease); }
+.filter-fold:not([open]) > summary::after { transform: rotate(-90deg); }
+.filter-fold > .et-card { margin: 0 !important; border: 0; box-shadow: none; background: transparent; padding: 4px 14px 14px; }
+.filter-fold .et-filter-grid { grid-template-columns: 1fr; gap: 10px; }
+.filter-fold .et-note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; }
+.tracker-side .area-pick { flex-basis: 100%; justify-content: space-between; }
+.tracker-side .area-pick select { max-width: none; flex: 1; }
+
+.tracker-workspace .tracker-results { width: auto; margin: 0; padding: 0; min-width: 0; }
+.tracker-results .list-title { font-size: 1.25rem; margin: 0 0 4px; }
+.tracker-results .results-meta { margin: 0 0 10px; font-size: 12px; line-height: 1.5; }
+.tracker-workspace .sites { grid-template-columns: 1fr; gap: 10px; }
+.tracker-workspace .tracker-results > .et-note { margin-top: 14px; font-size: 11.5px; }
+.tracker-footnote { margin-bottom: 20px; }
+
+/* compact cards */
+.site-card { padding: 14px 16px; gap: 14px; border-radius: 16px; }
+.site-card:hover { transform: translateY(-2px); }
+.site-card .site-body { display: grid; gap: 0; }
+.site-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.site-card h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.03em; }
+.site-quick { color: var(--muted); font: 700 12px var(--font-body); white-space: nowrap; }
+.site-card .addr { margin: 2px 0 6px; font-size: 13px; color: var(--ink-soft); }
+.site-card .shop-tags { margin: 6px 0 6px; }
+.site-card .meta { margin: 0; font-size: 12px; }
+.site-card .site-links { margin-top: 10px; gap: 6px; }
+.site-card .went-row { margin-top: 10px; padding-top: 0; border-top: 0; gap: 8px; }
+.site-card .went-num { font-size: 17px; }
+.site-card .went-btn { margin-left: auto; min-height: 32px; }
+.card-more { margin-top: 10px; border-top: 1px dashed var(--line-strong); padding-top: 8px; }
+.card-more > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: 700 12px var(--font-body); color: var(--brand-ink); }
+.card-more > summary::-webkit-details-marker { display: none; }
+.card-more > summary::after { content: "▾"; transition: transform .2s var(--ease); }
+.card-more[open] > summary::after { transform: rotate(180deg); }
+.card-more .compare-row { margin-top: 8px; padding-top: 0; border-top: 0; }
+.card-more .rate-host { margin-top: 10px; }
+.site-card .spear-extra { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 10px; }
+.site-card .perk-row { margin-top: 10px; padding: 8px 10px; font-size: 12.5px; }
+
+/* perks: one line until opened */
+.tracker-results .cl-perks { width: auto; margin: 0 0 12px; padding: 0; border-radius: 16px; }
+.cl-perks > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; }
+.cl-perks > summary::-webkit-details-marker { display: none; }
+.cl-perks > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .2s var(--ease); }
+.cl-perks[open] > summary::after { transform: rotate(180deg); }
+.cl-perks-title { display: inline-grid; place-items: center; padding: 3px 10px; border-radius: 99px; background: var(--gold); color: #2a2100; font: 800 11px var(--font-display); letter-spacing: .05em; text-transform: uppercase; }
+.cl-perks-sum { font-size: 13px; font-weight: 600; min-width: 0; }
+.cl-mini { width: 70px; height: 6px; border-radius: 99px; background: var(--mist-2); overflow: hidden; flex: none; }
+.cl-mini span { display: block; height: 100%; background: var(--brand); }
+.cl-mini:empty { display: none; }
+.cl-perks-body { padding: 0 14px 14px; }
+
+/* ---------- 3. profile tabs ---------- */
+.pf-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 14px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); width: fit-content; max-width: 100%; box-shadow: var(--shadow-sm); }
+.pf-tabs button { padding: 9px 16px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); font: 700 13.5px var(--font-body); cursor: pointer; transition: background .18s var(--ease), color .18s var(--ease); }
+.pf-tabs button:hover { background: var(--brand-soft); }
+.pf-tabs button[aria-selected="true"] { background: var(--brand); color: #fff; }
+[data-theme="dark"] .pf-tabs button[aria-selected="true"] { color: #10231a; }
+.pf-tabpanel[hidden] { display: none; }
+.pf-tabpanel > * + * { margin-top: 14px; }
+.pf-tabpanel .ach-wrap, .pf-tabpanel .cl-perks { width: auto; margin-left: 0; margin-right: 0; }
+.pf-tabpanel .ach-wrap { margin-top: 0; }
+
+/* ---------- business pages ---------- */
+.biz-wrap { padding-top: 28px; }
+.biz-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr); gap: 28px; align-items: start; }
+.biz-hero h1 { font-size: clamp(2rem, 4vw, 3.1rem); margin: 6px 0 10px; }
+.biz-hero p { color: var(--ink-soft); max-width: 58ch; }
+.biz-points { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.biz-points li { padding: 12px 14px; border-left: 3px solid var(--gold); background: var(--paper); border-radius: 0 12px 12px 0; box-shadow: var(--shadow-sm); }
+.biz-auth { position: sticky; top: calc(var(--nav-height) + 16px); }
+.biz-form { display: grid; gap: 10px; }
+.biz-login-link { margin: 12px 0 0; text-align: center; font-size: 13px; }
+.biz-login-link a { font-weight: 700; color: var(--brand-ink); }
+
+/* ---------- small screens ---------- */
+@media (max-width: 1000px) {
+  .tracker-workspace { grid-template-columns: 1fr; }
+  .tracker-side { position: static; max-height: none; overflow: visible; }
+  .tracker-side .map-frame iframe, .tracker-side .map-frame #mapFrame { height: 230px; }
+  .filter-fold .et-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .biz-hero { grid-template-columns: 1fr; }
+  .biz-auth { position: static; }
+}
+@media (max-width: 620px) {
+  .page-tracker .tracker-hero { width: calc(100% - 24px); padding: 18px 18px 16px; }
+  .tracker-workspace { width: calc(100% - 24px); }
+  .filter-fold .et-filter-grid { grid-template-columns: 1fr; }
+  .site-card { flex-direction: column; gap: 8px; }
+  .site-signal { flex-direction: row; gap: 8px; align-items: center; }
+  .site-card .went-btn { margin-left: 0; }
+  .pf-tabs { width: 100%; }
+  .pf-tabs button { flex: 1; padding: 9px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-card, .et-btn, .p-action, .visit, .card-more > summary::after, .filter-fold > summary::after { transition: none; }
+}

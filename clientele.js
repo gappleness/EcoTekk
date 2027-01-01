@@ -285,9 +285,11 @@
 
   /* ------------------------------ UI: perks panel on the finder pages ------------------------------ */
   function perksPanel() {
-    var wrap = el('section', 'cl-perks'); wrap.setAttribute('aria-label', 'Badge perks');
-    var title = el('h2', '', 'Your badges save you money'); var body = el('div', 'cl-perks-body');
-    wrap.append(title, body);
+    var wrap = el('details', 'cl-perks'); wrap.setAttribute('aria-label', 'Badge perks');
+    var sum = el('summary'), sumText = el('span', 'cl-perks-sum', 'Badge perks: earn discounts at Spearhead shops'), sumBar = el('span', 'cl-mini');
+    sum.append(el('b', 'cl-perks-title', 'Perks'), sumText, sumBar);
+    var body = el('div', 'cl-perks-body');
+    wrap.append(sum, body);
     function ladderEl(level) {
       var row = el('ol', 'cl-ladder');
       LADDER.forEach(function (r) { var li = el('li', level >= r.level ? 'on' : ''); li.append(el('strong', '', r.pct + '% off'), el('span', '', 'Level ' + r.level + ' · ' + r.name)); row.append(li); });
@@ -295,19 +297,22 @@
     }
     function paint(me) {
       body.replaceChildren();
+      sumBar.replaceChildren();
       if (!me) {
+        sumText.textContent = 'Earn badges to unlock discounts at Spearhead shops · tap to see how';
         body.append(el('p', '', 'Shops with a Spearhead listing give a discount to members who have earned badges. The more you help and review, the bigger it gets.'));
         body.append(ladderEl(0));
         var a = el('a', 'et-btn', 'Sign in to start earning'); a.href = 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop()); body.append(a);
         return;
       }
-      var cur = discountFor(me.level, 100), nx = nextRung(me.level);
+      var cur = discountFor(me.level, 100), nx = nextRung(me.level), need = Math.max(0, me.next - me.xp);
+      sumText.textContent = 'Level ' + me.level + ' ' + me.title + ' · ' + (cur ? 'up to ' + cur + '% off' : 'no discount yet') + ' · ' + need + ' XP to level ' + (me.level + 1);
+      var mini = el('span'); mini.style.width = Math.round(me.pct * 100) + '%'; sumBar.append(mini);
       var top = el('p', 'cl-perks-line');
       top.append(el('strong', '', 'Level ' + me.level + ' ' + me.title), document.createTextNode(cur ? ' · you save up to ' + cur + '% at shops that take part' : ' · no discount unlocked yet'));
       var bar = el('div', 'cl-bar'); var fill = el('span'); fill.style.width = Math.round(me.pct * 100) + '%'; bar.append(fill);
       bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', me.into + ' of ' + me.span + ' XP to the next level');
       body.append(top, bar);
-      var need = Math.max(0, me.next - me.xp);
       body.append(el('p', 'cl-muted', need + ' XP to level ' + (me.level + 1) + (nx ? ' · ' + nx.pct + '% off unlocks at level ' + nx.level : ' · you are at the top discount')));
       body.append(ladderEl(me.level));
       var how = el('ul', 'cl-how');
@@ -315,9 +320,9 @@
       body.append(how);
       if (global.EcoAchievements) {
         EcoBadges.stats(me.uid).then(function (st) {
-          var nx = EcoAchievements.nextUp(st, EcoAchievements.ctxFor(st, me.uid), 2); if (!nx.length) return;
+          var nx2 = EcoAchievements.nextUp(st, EcoAchievements.ctxFor(st, me.uid), 2); if (!nx2.length) return;
           var box = el('div', 'cl-nextup'); box.append(el('strong', '', 'Next up'));
-          nx.forEach(function (a) { var r = el('div', 'row'); r.append(el('span', '', a.name + ' · ' + a.desc)); var bar2 = el('div', 'cl-bar'); var f2 = el('span'); f2.style.width = Math.round(a.n / a.goal * 100) + '%'; bar2.append(f2); r.append(bar2, el('span', 'cl-muted', a.n + ' of ' + a.goal)); box.append(r); });
+          nx2.forEach(function (a) { var r = el('div', 'row'); r.append(el('span', '', a.name + ' · ' + a.desc)); var bar2 = el('div', 'cl-bar'); var f2 = el('span'); f2.style.width = Math.round(a.n / a.goal * 100) + '%'; bar2.append(f2); r.append(bar2, el('span', 'cl-muted', a.n + ' of ' + a.goal)); box.append(r); });
           body.append(box);
         });
       }
